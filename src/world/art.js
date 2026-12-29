@@ -84,7 +84,7 @@ const npcs = {
 // Returns a picture whose bottom edge sits on the bottom edge of the furniture's tiles.
 export function paintObject(item) {
   const { art, w, h, accent = '#79dcff', v = 0, variant = 0, icon, look } = item
-  const rise = { desk: 14, plant: 14, shelf: 18, rack: 18, fridge: 16, vending: 18, cooler: 12, arcade: 28, counter: 10, cafe: 6, reception: 7, clothes: 10, mannequin: 12, npc: 8, sofa: 7, till: 7, table: 3, pingpong: 3, meeting: 3, planter: 7 }[art] || 0
+  const rise = { microwave: 8, desk: 14, plant: 14, shelf: 18, rack: 18, fridge: 16, vending: 18, cooler: 12, arcade: 28, counter: 10, cafe: 6, reception: 7, clothes: 10, mannequin: 12, npc: 8, sofa: 7, till: 7, table: 3, pingpong: 3, meeting: 3, planter: 7 }[art] || 0
   const W = w * TILE, H = h * TILE + rise
   const canvas = sheet(W, H), p = brush(canvas)
   const box = (x, y, bw, bh, color, top = 0) => { p(x, y, bw, bh, ink); p(x + 1, y + 1, bw - 2, bh - 2, color); if (top) p(x + 1, y + 1, bw - 2, top, shade(color, .3)) }
@@ -115,6 +115,7 @@ export function paintObject(item) {
     if (v === 'sink') { box(6, 9, 14, 5, '#b8c2d8'); p(12, 4, 2, 6, ink); p(12, 4, 5, 2, ink); box(32, 5, 7, 7, '#ff83c7') }
     if (v === 'coffee') { box(4, 0, 14, 14, '#4b4a63', 2); p(7, 4, 3, 2, '#ff5d7c'); p(11, 4, 3, 2, '#d7ff65'); p(7, 8, 8, 5, '#1d2140'); p(9, 10, 4, 3, '#ffffff'); box(28, 4, 16, 9, '#dfe7f2'); p(30, 6, 9, 5, '#1d2140'); p(41, 6, 1, 1, '#d7ff65') }
   } else if (art === 'vending') { shadow(); box(0, 0, 16, H, '#e0566f', 2); p(2, 4, 9, 18, '#1d2140'); for (let y = 0; y < 4; y++) for (let x = 0; x < 3; x++) p(3 + x * 3, 5 + y * 4, 2, 3, ['#d7ff65', '#79dcff', '#ffe07a', '#ff9cc7'][(x + y * 2) % 4]); p(12, 6, 2, 4, '#ffffff'); p(3, 26, 9, 4, '#7d2438')
+  } else if (art === 'microwave') { shadow(); box(1, 3, 14, 16, '#e7eaf3', 2); box(3, 6, 9, 10, '#2c2a40'); p(4, 7, 7, 8, '#6b8fb8'); p(5, 9, 3, 1, '#d7ff65'); p(13, 7, 1, 11, '#9aa3c9'); p(2, 18, 12, 1, '#9aa3c9')
   } else if (art === 'cooler') { shadow(3, 10); box(3, 10, 10, 17, '#eef1f8', 2); box(4, 0, 8, 11, '#79c6f0', 2); p(6, 3, 1, 6, '#dff4ff'); p(5, 15, 2, 2, '#ff5d7c'); p(9, 15, 2, 2, '#4a7fe0')
   } else if (art === 'rug') { const g = canvas.getContext('2d'); g.globalAlpha = .55; p(0, 1, W, H - 2, accent); p(1, 0, W - 2, H, accent); g.globalAlpha = 1; p(3, 3, W - 6, 1, '#ffffff'); p(3, H - 4, W - 6, 1, '#ffffff'); p(3, 3, 1, H - 6, '#ffffff'); p(W - 4, 3, 1, H - 6, '#ffffff')
   } else if (art === 'arcade') {

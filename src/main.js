@@ -1,6 +1,6 @@
 import { adminDetail, adminRows, adminScreen, authScreen, boardScreen, cafeScreen, confetti, exitScreen, helpScreen, homeScreen, liftScreen, lobby, peopleScreen, resultsScreen, settingsScreen, soloResult, wardrobeScreen } from './components/screens.js'
 import { building } from './components/building.js'
-import { ADMIN_EMAIL, allItems, defaultLook, MEAL_MS, menu } from './data/catalog.js'
+import { ADMIN_EMAIL, allItems, defaultLook, FRIDGE_PICKS, fridgeIds, MAX_STACK, MEAL_MS, menu } from './data/catalog.js'
 import { accounts } from './firebase/auth.js'
 import { configured } from './firebase/config.js'
 import { watch, write } from './firebase/database.js'
@@ -9,12 +9,13 @@ import { dismissMatch, startMatch, watchMatch } from './systems/game-manager.js'
 import { balance } from './systems/economy.js'
 import { games, rank } from './systems/games.js'
 import { officeTime, present, shift } from './systems/hours.js'
-import { buy, changePassword, deletePlayer, eat, ensureAdmin, grant, login, register, resetPassword, soloReward, wear } from './systems/players.js'
+import { active, fast, icons, pickSlot } from './systems/food.js'
+import { buy, changePassword, deletePlayer, eat, ensureAdmin, grant, login, register, resetPassword, soloDay, soloReward, wear } from './systems/players.js'
 import { clockIn } from './systems/presence.js'
 import { saveScore } from './systems/scoring.js'
 import * as memory from './solo/memory.js'
 import * as toss from './solo/toss.js'
-import { $, $$, clock, seconds } from './utils/ui.js'
+import { $, $$, clock, seconds, shuffled } from './utils/ui.js'
 import { isMuted, setMuted, sound, unlockSound } from './utils/sound.js'
 import { cabinets, deskFor, floorNames, landing, spawn } from './world/maps.js'
 
@@ -34,7 +35,7 @@ const invite = (new URL(location.href).searchParams.get('room') || '').toUpperCa
 let waitingRoom = roomCodePattern.test(invite) ? invite : ''
 let page = 'loading', authMode = 'login', connected = false, offset = 0, busy = false
 let user, uid, admin = false, players = {}, world = {}, wallet = null, stats = null, config = null, wallets = null, loaded = new Set(), stops = []
-let session, view, entering = false, soloGame, spot, lastInput = Date.now(), slot = 'shirt', daily = true
+let session, view, entering = false, soloGame, spot, lastInput = Date.now(), slot = 'shirt', shop = 'cafe', daily = true
 let room, code, match, matchId, mounted, rendered, finalizing = false, retryAt = 0, claiming = false, seenPresence
 let recentResult, liveMatch, savedResult, recording = false, pendingScore, scoreRetry = 0
 let picked, armed, armTimer, query = '', lastHours
@@ -44,6 +45,7 @@ const hours = () => shift(now(), config)
 const me = () => players[uid]
 const cash = () => admin ? Infinity : balance(wallet, stats?.[uid])
 const inside = () => Object.fromEntries(Object.entries(world).filter(([id, record]) => present(record, players[id], now(), config)))
+let fridge // Today's free snacks: { day, items: { fr1: true, ... } }, shared by everyone
 const overlays = ['people', 'wardrobe', 'board', 'settings', 'admin', 'help', 'lift', 'exit', 'cafe', 'solo', 'room']
 
 function notice(text, kind = '') {
@@ -111,7 +113,7 @@ function render() {
   else if (page === 'exit') { if (rendered !== page) markup(exitScreen(), page) }
   else if (page === 'help') { if (rendered !== page) markup(helpScreen(today, deskFor(me().desk)), page) }
   else if (page === 'settings') { const token = `settings:${wallet?.mustChange}`; if (rendered !== token) markup(settingsScreen(isMuted(), wallet?.mustChange), token) }
-  else if (page === 'cafe') keepFocus(cafeScreen(cash(), me(), now(), admin))
+  else if (page === 'cafe') keepFocus(cafeScreen(cash(), me(), now(), admin, shop, active(me(), now()).length, fridgeStock(now())))
   else if (page === 'wardrobe') keepFocus(wardrobeScreen(me(), { ...defaultLook, ...me().look }, slot, wallet, cash(), admin))
   else if (page === 'people') keepFocus(peopleScreen(players, inside(), uid))
   else if (page === 'board') keepFocus(boardScreen(daily, stats, uid, players))
@@ -175,15 +177,14 @@ function pushPeople() {
   const time = now(), list = []
   for (const [id, record] of Object.entries(inside())) {
     if (id === uid) continue
-    list.push({ uid: id, name: players[id].name, look: players[id].look, icon: snack(players[id], time), color: !record.live ? 'yellow' : ['green', 'red', 'yellow'][record.status], floor: record.floor, x: record.x, y: record.y, dir: record.dir })
+    list.push({ uid: id, name: players[id].name, look: players[id].look, icon: icons(players[id], time), color: !record.live ? 'yellow' : ['green', 'red', 'yellow'][record.status], floor: record.floor, x: record.x, y: record.y, dir: record.dir })
   }
   const status = page === 'room' || page === 'solo' ? 'red' : Date.now() - lastInput > IDLE_MS ? 'yellow' : 'green'
-  list.push({ uid, name: me().name, look: me().look, icon: snack(me(), time), color: status })
+  list.push({ uid, name: me().name, look: me().look, icon: icons(me(), time), color: status })
   view.people(list, uid)
-  const food = me().food
-  view.fast(Boolean(food && menu[food.id]?.fast && time - food.at < MEAL_MS))
+  view.fast(fast(me(), time))
 }
-const snack = (player, time) => player.food && time - player.food.at < MEAL_MS ? menu[player.food.id]?.icon : ''
+
 async function enter() {
   if (session || entering) return
   if (!connected) throw new Error('No connection. Try again in a moment.')
@@ -203,6 +204,14 @@ async function enter() {
     sound('join')
     if (waitingRoom) { const target = waitingRoom; waitingRoom = ''; clearInvite(); await sit(() => joinRoom(target, uid, me())).catch(report) }
   } finally { entering = false; chrome(); render() }
+}
+// Today's fridge stock: the first visitor of the day picks it, and the database keeps it for everyone.
+const fridgeStock = time => fridge?.day === soloDay(time) ? Object.keys(fridge.items || {}) : []
+async function stockFridge() {
+  const day = soloDay(now())
+  if (fridge?.day === day) return
+  const items = Object.fromEntries(shuffled(fridgeIds).slice(0, FRIDGE_PICKS).map(id => [id, true]))
+  await write('fridge/current', { day, items }).catch(() => {})
 }
 function clearInvite() { const url = new URL(location.href); url.searchParams.delete('room'); history.replaceState(null, '', url) }
 function gone(reason) {
@@ -234,7 +243,8 @@ function trigger(item) {
 function interact(target) {
   sound()
   if (target.type === 'shop') { slot = 'shirt'; return show('wardrobe') }
-  if (['lift', 'cafe', 'help'].includes(target.type)) return show(target.type)
+  if (target.type === 'cafe' || target.type === 'machine') { shop = target.machine || 'cafe'; if (shop === 'fridge') stockFridge(); return show('cafe') }
+  if (['lift', 'help'].includes(target.type)) return show(target.type)
   if (target.type !== 'game') return
   if (solos[target.game]) return playSolo(target.game)
   sit(() => sitAtCabinet(target.game, uid, me(), now())).catch(report)
@@ -405,7 +415,7 @@ const actions = {
   use: () => view?.act(),
   lift: async value => { const floor = Number(value); show('office'); if (floor !== view.me.floor) { await view.go({ floor, ...landing.lift, dir: 0 }); pushPeople() } },
   'clock-out': () => goHome(),
-  eat: async id => { await eat(uid, id, wallet, admin); sound('join'); notice(`${menu[id].icon} ${menu[id].name}. Enjoy!`); if (session) show('office') },
+  eat: async id => { await eat(uid, id, wallet, admin, pickSlot(me(), now())); sound('join'); notice(`${menu[id].icon} ${menu[id].name}. Enjoy!`); if (session) show('office') },
   slot: value => { slot = value; render() },
   buy: async id => { await buy(uid, id, wallet, admin); await wear(uid, { ...defaultLook, ...me().look, [allItems[id].slot]: id }); sound('win') },
   wear: async id => { await wear(uid, { ...defaultLook, ...me().look, [allItems[id].slot]: id }) },
@@ -493,5 +503,6 @@ render(); chrome()
 watch('.info/serverTimeOffset', value => { offset = value || 0 }, report)
 watch('.info/connected', value => { connected = Boolean(value); info() }, report)
 watch('config', value => { config = value; render() }, () => {})
+watch('fridge/current', value => { fridge = value; if (page === 'cafe') render() }, () => {})
 accounts.onUser(next => signedIn(next).catch(report))
 setInterval(tick, 200)

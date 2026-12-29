@@ -34,7 +34,7 @@ export const wardrobe = {
     sh9: item('Boss Suit', 150, { color: '#3a3b55', pattern: 'suit', accent: '#d6405a' }), sh10: item('Aloha Shirt', 180, { color: '#1fa3c9', pattern: 'floral', accent: '#ffd257' }),
     sh11: item('Galaxy Jumper', 300, { color: '#4a2f8f', pattern: 'stars', accent: '#ffe9a8' }), sh12: item('Golden Jacket', 800, { color: '#e8b52b', pattern: 'shine', accent: '#fff3b0' }),
     sh13: item('Pink Blouse', 0, { color: '#f7b6d2', pattern: 'dots', accent: '#ffffff' }), sh14: item('Lavender Top', 40, { color: '#b7a6e6', pattern: 'dots', accent: '#7d62c9' }),
-    sh15: item('Admin Shirt', 0, { color: '#1b2a4a', pattern: 'stripes', accent: '#f5c542', adminOnly: true }), sh16: item('Admin Polo', 0, { color: '#c0392b', pattern: 'polo', adminOnly: true }),
+    sh15: item('Iron Suit', 0, { color: '#0d0f14', pattern: 'ironman', accent: '#37e6ff', full: true, adminOnly: true }), sh16: item('Admin Polo', 0, { color: '#c0392b', pattern: 'polo', adminOnly: true }),
   } },
   dress: { title: 'Dresses', items: {
     dn: item('No Dress', 0),
@@ -48,20 +48,44 @@ export const wardrobe = {
   } },
   hat: { title: 'Hats', items: {
     no: item('No Hat', 0), cap: item('Red Cap', 80), beanie: item('Beanie', 90), headset: item('Headset', 120), hard: item('Hard Hat', 140),
-    party: item('Party Hat', 160), cat: item('Cat Ears', 220), crown: item('Crown', 1000), bow: item('Hair Bow', 30),
+    party: item('Party Hat', 160), cat: item('Cat Ears', 220), crown: item('Crown', 1000), bow: item('Hair Bow', 30), mask: item('Iron Mask', 0, { color: '#16181f', accent: '#37e6ff', adminOnly: true }),
   } },
 }
 export const defaultLook = { skin: 'sk2', hair: 'ha1', tint: 'ti1', dress: 'dn', shirt: 'sh2', pants: 'pa1', hat: 'no' }
 
-export const MEAL_MS = 5 * 60_000 // How long food stays with you. Drinks with `fast` speed you up for that time.
+export const MAX_STACK = 5 // Items you can carry at once. A sixth replaces the oldest.
+export const MEAL_MS = 5 * 60_000 // How long each item stays with you. Drinks with `fast` speed you up while they last.
+export const shops = { cafe: 'Cafe', coffee: 'Coffee Machine', water: 'Water Dispenser', vending: 'Vending Machine', fridge: 'Fridge', microwave: 'Microwave' }
+export const FRIDGE_PICKS = 3 // Free snacks in the fridge each day, picked at random.
+const SHOW = 'Show it off for 5 minutes', FAST = 'Walk faster for 5 minutes', REFRESH = 'Feel refreshed for 5 minutes'
+const dish = (name, price, icon, machine, extra = {}) => item(name, price, { icon, machine, note: SHOW, ...extra })
+const drink = (name, price, icon, machine, extra = {}) => item(name, price, { icon, machine, note: FAST, fast: true, ...extra })
 export const menu = {
-  kopi: item('Kopi', 10, { icon: '☕', fast: true, note: 'Walk faster for 5 minutes' }),
-  tea: item('Bubble Tea', 15, { icon: '🧋', fast: true, note: 'Walk faster for 5 minutes' }),
-  toast: item('Kaya Toast', 12, { icon: '🍞', note: 'Show it off for 5 minutes' }),
-  bento: item('Bento Box', 20, { icon: '🍱', note: 'Show it off for 5 minutes' }),
-  rice: item('Chicken Rice', 25, { icon: '🍚', note: 'Show it off for 5 minutes' }),
-  noodles: item('Hot Noodles', 25, { icon: '🍜', note: 'Show it off for 5 minutes' }),
-  pizza: item('Pizza Slice', 30, { icon: '🍕', note: 'Show it off for 5 minutes' }),
-  cake: item('Birthday Cake', 60, { icon: '🎂', note: 'Somebody must be turning older' }),
+  // Cafe counter: Malaysian and Penang food
+  nasilemak: dish('Nasi Lemak', 25, '🍛', 'cafe'), hokkien: dish('Penang Hokkien Mee', 22, '🍝', 'cafe'), charkway: dish('Char Kway Teow', 22, '🥘', 'cafe'),
+  laksa: dish('Penang Laksa', 20, '🍲', 'cafe'), asam: dish('Asam Laksa', 20, '🥣', 'cafe'), roti: dish('Roti Canai', 10, '🥞', 'cafe'),
+  charsiu: dish('Char Siu Bao', 10, '🥟', 'cafe'), rojak: dish('Penang Rojak', 12, '🥗', 'cafe'), cendol: dish('Cendol', 12, '🍧', 'cafe'),
+  icekacang: dish('Ice Kacang', 12, '🍨', 'cafe'), rice: dish('Chicken Rice', 25, '🍚', 'cafe'), noodles: dish('Hot Noodles', 25, '🥡', 'cafe'),
+  ramen: dish('Ramen', 28, '🍜', 'cafe'), toast: dish('Kaya Toast', 12, '🍞', 'cafe'), bento: dish('Bento Box', 20, '🍱', 'cafe'),
+  pizza: dish('Pizza Slice', 30, '🍕', 'cafe'), cake: item('Birthday Cake', 60, { icon: '🎂', machine: 'cafe', note: 'Somebody must be turning older' }),
+  tea: drink('Bubble Tea', 15, '🧋', 'cafe'),
+  // Coffee machine
+  kopi: drink('Kopi', 10, '☕', 'coffee'), kopio: drink('Kopi O', 8, '☕', 'coffee'), americano: drink('Americano', 12, '☕', 'coffee'),
+  latte: drink('Latte', 16, '🥛', 'coffee'), cappuccino: drink('Cappuccino', 16, '☕', 'coffee'), teh: drink('Teh Tarik', 10, '🍵', 'coffee'),
+  chocolate: dish('Hot Chocolate', 14, '🍫', 'coffee'), matcha: dish('Matcha Latte', 16, '🍵', 'coffee'), milo: dish('Milo', 8, '🥤', 'coffee'),
+  // Water dispenser
+  water: item('Water', 0, { icon: '💧', machine: 'water', note: REFRESH }), lemonwater: item('Lemon Water', 2, { icon: '🍋', machine: 'water', note: REFRESH }),
+  // Vending machine: snacks and soft drinks
+  cola: drink('Coca-Cola', 8, '🥤', 'vending'), pepsi: drink('Pepsi', 8, '🥤', 'vending'), sprite: item('Sprite', 8, { icon: '🥤', machine: 'vending', note: SHOW }),
+  chips: dish('Chips', 10, '🍟', 'vending'), chocbar: dish('Chocolate Bar', 10, '🍫', 'vending'), cookies: dish('Cookies', 8, '🍪', 'vending'),
+  // Microwave: heat something up
+  noodlecup: dish('Instant Noodles', 6, '🍜', 'microwave'), popcorn: dish('Popcorn', 6, '🍿', 'microwave'), hotpocket: dish('Hot Pocket', 8, '🥟', 'microwave'),
+  maccheese: dish('Mac And Cheese', 8, '🧀', 'microwave'), dumplings: dish('Frozen Dumplings', 10, '🥟', 'microwave'),
+  // Fridge: a random few of these are free each day
+  fr1: item('Egg Tart', 0, { icon: '🥧', machine: 'fridge', note: 'Free today' }), fr2: item('Curry Puff', 0, { icon: '🥟', machine: 'fridge', note: 'Free today' }),
+  fr3: item('Kuih Lapis', 0, { icon: '🍰', machine: 'fridge', note: 'Free today' }), fr4: item('Pandan Cake', 0, { icon: '🍰', machine: 'fridge', note: 'Free today' }),
+  fr5: item('Onigiri', 0, { icon: '🍙', machine: 'fridge', note: 'Free today' }), fr6: item('Fruit Cup', 0, { icon: '🍓', machine: 'fridge', note: 'Free today' }),
+  fr7: item('Yogurt Cup', 0, { icon: '🥛', machine: 'fridge', note: 'Free today' }), fr8: item('Sandwich', 0, { icon: '🥪', machine: 'fridge', note: 'Free today' }),
 }
+export const fridgeIds = Object.keys(menu).filter(id => menu[id].machine === 'fridge')
 export const allItems = Object.fromEntries(Object.entries(wardrobe).flatMap(([slot, { items }]) => Object.entries(items).map(([id, value]) => [id, { ...value, slot }])))

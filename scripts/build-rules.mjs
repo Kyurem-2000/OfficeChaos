@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs'
-import { ADMIN_EMAIL, ADMIN_KEY, allItems, CLOSE_HOUR, menu, OPEN_HOUR, SOLO_DAILY_CAP, SOLO_GAP_MS, SOLO_MAX, UTC_OFFSET_HOURS, wardrobe, WELCOME_POINTS } from '../src/data/catalog.js'
+import { ADMIN_EMAIL, ADMIN_KEY, allItems, CLOSE_HOUR, fridgeIds, menu, OPEN_HOUR, SOLO_DAILY_CAP, SOLO_GAP_MS, SOLO_MAX, UTC_OFFSET_HOURS, wardrobe, WELCOME_POINTS } from '../src/data/catalog.js'
 
 // Rebuild database.rules.json with: node scripts/build-rules.mjs
 const signedIn = 'auth != null'
@@ -163,10 +163,10 @@ const building = {
         joined: val(and('newData.isNumber()', or(admin, 'newData.val() === now'))),
         desk: number(0, 9999),
         look: write(player, only(Object.keys(wardrobe), Object.fromEntries(Object.keys(wardrobe).map(slot => [slot, wearable(slot)])))),
-        food: write(and(player, 'newData.exists()'), only(['id', 'at'], {
-          id: val(and(oneOf(Object.keys(menu)), or(admin, pays(4, `'food'`, priceOf('newData.val()', menu))))),
+        food: { '$slot': write(and(player, `$slot.matches(/^s[0-4]$/)`, 'newData.exists()'), only(['id', 'at'], {
+          id: val(and(oneOf(Object.keys(menu)), or(admin, and(pays(5, `'food'`, priceOf('newData.val()', menu)), or(`!newData.val().matches(/^(${fridgeIds.join('|')})$/)`, `${root('fridge')}.child('current').child('items').child(newData.val()).exists() && ${root('fridge')}.child('current').child('day').val() === ${today}`))))),
           at: val(and('newData.isNumber()', or(admin, 'newData.val() === now'))),
-        })),
+        })) },
       }),
     }),
   }),
@@ -205,6 +205,16 @@ building.wallets.$uid.solo['.validate'] = and(building.wallets.$uid.solo['.valid
   `${soloGain} > 0 && ${soloGain} <= ${SOLO_MAX}`, `newData.child('day').val() === ${today}`,
   `newData.child('today').val() === (data.child('day').val() === ${today} ? ${num('data', 'today')} : 0) + ${soloGain}`, `newData.child('today').val() <= ${SOLO_DAILY_CAP}`)))
 
+// Today's free fridge snacks. The first write of each day wins; eating one of them is checked against this.
+building.fridge = read('true', {
+  current: {
+    '.write': and(auth, `(!data.exists() || data.child('day').val() !== ${today})`),
+    '.validate': and(`newData.hasChildren(['day','items'])`, `newData.child('day').val() === ${today}`),
+    day: val('newData.isNumber()'),
+    items: { '$item': val(and(`$item.matches(/^(${fridgeIds.join('|')})$/)`, 'newData.val() === true')) },
+    '$other': val(false),
+  },
+})
 const rules = {
   ...building,
   rooms: {

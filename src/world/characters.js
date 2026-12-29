@@ -44,6 +44,7 @@ function pattern(item, x, y, dir) {
   const middle = x === 7 || x === 8
   if (kind === 'stripes') return y % 2 ? accent : null
   if (kind === 'dots') return (x + y) % 4 === 0 ? accent : null
+  if (kind === 'ironman') return middle && (y === 1 || y === 2) ? accent : null
   if (kind === 'polo') return y === 0 && dir === 0 && middle ? '#ffffff' : null
   if (kind === 'hoodie') return y === 0 ? shade(color, -.3) : y === 3 && x > 5 && x < 10 && dir === 0 ? shade(color, -.22) : null
   if (kind === 'vest') return y === 2 ? accent : (x === 5 || x === 10) ? accent : null
@@ -84,6 +85,7 @@ function hat(p, id, dir) {
   if (id === 'party') { for (let i = 0; i < 6; i++) { p(7 - i / 2 | 0, -5 + i, 2 + i, 1, i % 2 ? '#ff83c7' : '#79dcff') } p(7, -6, 2, 1, '#ffe07a'); p(3, 1, 10, 1, ink) }
   if (id === 'cat') for (const x of dir === 1 ? [4, 9] : [2, 10]) { p(x, -3, 4, 4, ink); p(x + 1, -2, 2, 3, '#4b435e'); p(x + 1, -1, 1, 2, '#ff9ccb') }
   if (id === 'bow') { const pink = '#ff5d8f'; if (dir === 1) p(9, 0, 3, 3, pink); else { p(2, 0, 3, 3, pink); p(11, 0, 3, 3, pink); p(6, 1, 4, 1, '#ffd1e0') } }
+  if (id === 'mask') { const black = '#16181f', cyan = '#37e6ff'; if (dir === 0) { p(2, 2, 12, 8, black); p(4, 5, 3, 1, cyan); p(9, 5, 3, 1, cyan); p(7, 2, 2, 1, cyan) } else if (dir === 1) { p(5, 2, 8, 8, black); p(9, 5, 3, 1, cyan); p(10, 2, 2, 1, cyan) } else { p(2, 1, 12, 9, black) } }
   if (id === 'crown') { p(3, -4, 10, 5, ink); p(4, -1, 8, 1, '#ffd23f'); for (const x of [4, 7, 10]) p(x, -3, x === 7 ? 2 : 2, 3, '#ffd23f'); p(7, -1, 2, 1, '#ff5d7c'); p(4, 0, 8, 1, '#d99a12') }
 }
 function person(canvas, look, dir, step, column) {
@@ -91,7 +93,8 @@ function person(canvas, look, dir, step, column) {
   const target = sheet(FRAME.w, FRAME.h), g = target.getContext('2d')
   const pick = slot => allItems[look[slot]] || allItems[defaultLook[slot]]
   const dress = pick('dress').dress ? pick('dress') : null
-  const skin = pick('skin').color, shirt = dress || pick('shirt'), pants = dress || pick('pants')
+  const shirt = dress || pick('shirt'), suit = shirt.full ? shirt : null
+  const skin = pick('skin').color, pants = dress || suit || pick('pants')
   const colors = { o: ink, s: skin, S: shade(skin, -.16), t: shirt.color, T: shade(shirt.color, -.2), p: pants.color, P: shade(pants.color, -.22), b: '#4a3b46' }
   const bob = step ? 1 : 0
   const paint = (rows, top, kind) => rows.forEach((row, y) => [...row].forEach((key, x) => {
@@ -100,6 +103,8 @@ function person(canvas, look, dir, step, column) {
     if (kind === 'torso' && 'tT'.includes(key)) color = pattern(shirt, x, y, view) || color
     if (kind === 'legs' && 'pP'.includes(key)) { if (pants.shorts && y > 0) color = skin; if (pants.stripe && (x === 4 || x === 11)) color = pants.stripe }
     if (kind === 'legs' && pants.skirt && key === 'b') color = skin
+    if (suit && (kind === 'torso' || kind === 'legs') && key === 'o') color = suit.accent
+    if (suit && kind === 'torso' && (key === 's' || key === 'S')) color = suit.color
     g.fillStyle = color
     g.fillRect(x, top + y, 1, 1)
   }))

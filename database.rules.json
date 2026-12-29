@@ -70,23 +70,25 @@
             ".validate": "(newData.isString() && newData.val().matches(/^(pa1|pa2|pa3|pa4|pa5|pa6|pa7|pa8|pa9|pa10)$/)) && (((auth != null && auth.token.email === 'kyuremex310@gmail.com')) || (newData.val().matches(/^(pa1|pa2|pa3|pa7)$/)) || (root.child('wallets').child($uid).child('owned').child(newData.val()).exists()))"
           },
           "hat": {
-            ".validate": "(newData.isString() && newData.val().matches(/^(no|cap|beanie|headset|hard|party|cat|crown|bow)$/)) && (((auth != null && auth.token.email === 'kyuremex310@gmail.com')) || (newData.val().matches(/^(no)$/)) || (root.child('wallets').child($uid).child('owned').child(newData.val()).exists()))"
+            ".validate": "(newData.isString() && newData.val().matches(/^(no|cap|beanie|headset|hard|party|cat|crown|bow|mask)$/)) && (((auth != null && auth.token.email === 'kyuremex310@gmail.com')) || (newData.val().matches(/^(no)$/)) || (root.child('wallets').child($uid).child('owned').child(newData.val()).exists()))"
           },
           "$other": {
             ".validate": false
           }
         },
         "food": {
-          ".write": "(((auth != null && $uid === auth.uid) && root.child('players').child($uid).exists())) && (newData.exists())",
-          ".validate": "newData.hasChildren(['id','at'])",
-          "id": {
-            ".validate": "(newData.isString() && newData.val().matches(/^(kopi|tea|toast|bento|rice|noodles|pizza|cake)$/)) && (((auth != null && auth.token.email === 'kyuremex310@gmail.com')) || ((newData.parent().parent().parent().parent().child('wallets').child($uid).child('last').val() === 'food') && (((auth != null && auth.token.email === 'kyuremex310@gmail.com')) || (newData.parent().parent().parent().parent().child('wallets').child($uid).child('spent').val() === (root.child('wallets').child($uid).child('spent').isNumber() ? root.child('wallets').child($uid).child('spent').val() : 0) + (newData.val() === 'kopi' ? 10 : (newData.val() === 'tea' ? 15 : (newData.val() === 'toast' ? 12 : (newData.val() === 'bento' ? 20 : (newData.val() === 'rice' ? 25 : (newData.val() === 'noodles' ? 25 : (newData.val() === 'pizza' ? 30 : (newData.val() === 'cake' ? 60 : 0))))))))))))"
-          },
-          "at": {
-            ".validate": "(newData.isNumber()) && (((auth != null && auth.token.email === 'kyuremex310@gmail.com')) || (newData.val() === now))"
-          },
-          "$other": {
-            ".validate": false
+          "$slot": {
+            ".write": "(((auth != null && $uid === auth.uid) && root.child('players').child($uid).exists())) && ($slot.matches(/^s[0-4]$/)) && (newData.exists())",
+            ".validate": "newData.hasChildren(['id','at'])",
+            "id": {
+              ".validate": "(newData.isString() && newData.val().matches(/^(nasilemak|hokkien|charkway|laksa|asam|roti|charsiu|rojak|cendol|icekacang|rice|noodles|ramen|toast|bento|pizza|cake|tea|kopi|kopio|americano|latte|cappuccino|teh|chocolate|matcha|milo|water|lemonwater|cola|pepsi|sprite|chips|chocbar|cookies|noodlecup|popcorn|hotpocket|maccheese|dumplings|fr1|fr2|fr3|fr4|fr5|fr6|fr7|fr8)$/)) && (((auth != null && auth.token.email === 'kyuremex310@gmail.com')) || (((newData.parent().parent().parent().parent().parent().child('wallets').child($uid).child('last').val() === 'food') && (((auth != null && auth.token.email === 'kyuremex310@gmail.com')) || (newData.parent().parent().parent().parent().parent().child('wallets').child($uid).child('spent').val() === (root.child('wallets').child($uid).child('spent').isNumber() ? root.child('wallets').child($uid).child('spent').val() : 0) + (newData.val() === 'nasilemak' ? 25 : (newData.val() === 'hokkien' ? 22 : (newData.val() === 'charkway' ? 22 : (newData.val() === 'laksa' ? 20 : (newData.val() === 'asam' ? 20 : (newData.val() === 'roti' ? 10 : (newData.val() === 'charsiu' ? 10 : (newData.val() === 'rojak' ? 12 : (newData.val() === 'cendol' ? 12 : (newData.val() === 'icekacang' ? 12 : (newData.val() === 'rice' ? 25 : (newData.val() === 'noodles' ? 25 : (newData.val() === 'ramen' ? 28 : (newData.val() === 'toast' ? 12 : (newData.val() === 'bento' ? 20 : (newData.val() === 'pizza' ? 30 : (newData.val() === 'cake' ? 60 : (newData.val() === 'tea' ? 15 : (newData.val() === 'kopi' ? 10 : (newData.val() === 'kopio' ? 8 : (newData.val() === 'americano' ? 12 : (newData.val() === 'latte' ? 16 : (newData.val() === 'cappuccino' ? 16 : (newData.val() === 'teh' ? 10 : (newData.val() === 'chocolate' ? 14 : (newData.val() === 'matcha' ? 16 : (newData.val() === 'milo' ? 8 : (newData.val() === 'lemonwater' ? 2 : (newData.val() === 'cola' ? 8 : (newData.val() === 'pepsi' ? 8 : (newData.val() === 'sprite' ? 8 : (newData.val() === 'chips' ? 10 : (newData.val() === 'chocbar' ? 10 : (newData.val() === 'cookies' ? 8 : (newData.val() === 'noodlecup' ? 6 : (newData.val() === 'popcorn' ? 6 : (newData.val() === 'hotpocket' ? 8 : (newData.val() === 'maccheese' ? 8 : (newData.val() === 'dumplings' ? 10 : 0)))))))))))))))))))))))))))))))))))))))))) && ((!newData.val().matches(/^(fr1|fr2|fr3|fr4|fr5|fr6|fr7|fr8)$/)) || (root.child('fridge').child('current').child('items').child(newData.val()).exists() && root.child('fridge').child('current').child('day').val() === ((now + 28800000 - ((now + 28800000) % 86400000)) / 86400000)))))"
+            },
+            "at": {
+              ".validate": "(newData.isNumber()) && (((auth != null && auth.token.email === 'kyuremex310@gmail.com')) || (newData.val() === now))"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         },
         "$other": {
@@ -191,6 +193,24 @@
         },
         "at": {
           ".validate": "newData.val() === now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "fridge": {
+      ".read": "true",
+      "current": {
+        ".write": "(auth != null && root.child('players').child(auth.uid).exists()) && ((!data.exists() || data.child('day').val() !== ((now + 28800000 - ((now + 28800000) % 86400000)) / 86400000)))",
+        ".validate": "(newData.hasChildren(['day','items'])) && (newData.child('day').val() === ((now + 28800000 - ((now + 28800000) % 86400000)) / 86400000))",
+        "day": {
+          ".validate": "newData.isNumber()"
+        },
+        "items": {
+          "$item": {
+            ".validate": "($item.matches(/^(fr1|fr2|fr3|fr4|fr5|fr6|fr7|fr8)$/)) && (newData.val() === true)"
+          }
         },
         "$other": {
           ".validate": false

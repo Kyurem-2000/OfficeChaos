@@ -1,4 +1,4 @@
-import { DEFAULT_PASSWORD, menu, SOLO_MAX, wardrobe, WELCOME_POINTS } from '../data/catalog.js'
+import { DEFAULT_PASSWORD, MAX_STACK, menu, SOLO_MAX, shops, wardrobe, WELCOME_POINTS } from '../data/catalog.js'
 import { owns } from '../systems/economy.js'
 import { games } from '../systems/games.js'
 import { hourLabel, statusOf } from '../systems/hours.js'
@@ -46,8 +46,9 @@ export function homeScreen(me, { hours, inside, mustChange, waiting }) {
 export const liftScreen = floor => `<section class="panel lift-panel"><h1>Which Floor?</h1><div class="lift-buttons">${[2, 1, 0].map(level =>
   `<button data-action="lift" data-value="${level}" ${level === floor ? 'aria-current="true"' : ''}><b>${['G', '1', '2'][level]}</b><span>${floorNames[level]}<small>${placeNames[level]}</small></span></button>`).join('')}</div></section>`
 export const exitScreen = () => '<section class="panel lift-panel"><h1>Go Home?</h1><p class="muted">Your character leaves the building. You can come back any time.</p><div class="actions"><button class="button primary" data-action="clock-out">Go Home</button><button class="button secondary" data-action="close">Stay</button></div></section>'
-export const cafeScreen = (cash, me, now, admin) => `<section class="panel wide-panel"><div class="panel-head"><h1>Cafe</h1><span class="cash">${points(cash)} pts</span></div>
-  <div class="menu">${Object.entries(menu).map(([id, { name, price, icon, note }]) => `<button data-action="eat" data-value="${id}" ${cash < price ? 'disabled' : ''}><span class="food">${icon}</span><b>${name}</b><small>${note}</small><span class="price">${admin ? 'Free' : `${price} pts`}</span></button>`).join('')}</div></section>`
+export const cafeScreen = (cash, me, now, admin, shop = 'cafe', carrying = 0, stock = []) => `<section class="panel wide-panel"><div class="panel-head"><h1>${shops[shop]}</h1><span class="cash">${points(cash)} pts</span></div>
+  <p class="caption">Carrying ${carrying} of ${MAX_STACK}. A ${MAX_STACK + 1}th item replaces the oldest.</p>
+  <div class="menu">${Object.entries(menu).filter(([id, { machine }]) => machine === shop && (shop !== 'fridge' || stock.includes(id))).map(([id, { name, price, icon, note }]) => `<button data-action="eat" data-value="${id}" ${cash < price ? 'disabled' : ''}><span class="food">${icon}</span><b>${name}</b><small>${note}</small><span class="price">${admin ? 'Free' : `${price} pts`}</span></button>`).join('')}</div></section>`
 export function wardrobeScreen(me, draft, slot, wallet, cash, admin) {
   const { items } = wardrobe[slot]
   return `<section class="panel wide-panel"><div class="panel-head"><h1>Wardrobe</h1><span class="cash">${points(cash)} pts</span></div>
@@ -67,7 +68,7 @@ export function peopleScreen(players, records, uid) {
 }
 export const helpScreen = (hours, desk) => `<section class="panel narrow"><h1>Welcome To The Office</h1><ul class="instructions">
   <li><b>Walk</b> with the arrow keys or W A S D. On a phone, use the pad.</li><li><b>Use Things</b> with E or Space: machines, counters, the lift.</li>
-  <li><b>Play</b> in the pantry on Level 1 and Level 2. Everyone who uses the same machine joins the same table.</li><li><b>Spend Points</b> at the cafe and the uniform shop on the ground floor.</li>
+  <li><b>Play</b> in the pantry on Level 1 and Level 2. Everyone who uses the same machine joins the same table.</li><li><b>Spend Points</b> at the cafe, the machines and the uniform shop on the ground floor.</li>
   <li><b>Your Desk</b> is in Lab ${desk.lab}. If you close the game without going home, your character works there until ${hourLabel(hours.closeHour)}. After that, offline characters go home.</li><li><b>Go Home</b> through the front doors on the ground floor. You can play at any hour. After ${hourLabel(hours.closeHour)}, 2 minutes without input sends you home.</li></ul></section>`
 export const settingsScreen = (muted, mustChange) => `<section class="panel narrow"><h1>Settings</h1><label class="toggle"><input type="checkbox" id="mute" ${muted ? 'checked' : ''}> Mute Sound Effects</label>
   <h2>Change Password</h2>${mustChange ? `<p class="notice">The admin reset your password to ${DEFAULT_PASSWORD}. Choose your own now.</p>` : ''}<form id="password-form">${field('old', 'Current Password', 'type="password" autocomplete="current-password"')}${field('new', 'New Password', 'type="password" minlength="6" autocomplete="new-password"')}<p class="form-error" role="alert" data-error></p><button class="button primary">Save Password</button></form>

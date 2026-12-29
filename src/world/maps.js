@@ -69,9 +69,9 @@ function office(level, games) {
   map.hang('poster', 29, 1, { v: level + 1 })
   // Pantry kitchen along the wall
   map.hang('neon', 21, 10)
-  map.put('fridge', 17, 11); map.put('counter', 18, 11, 3, 1, { v: 'sink' }); map.put('counter', 29, 11, 3, 1, { v: 'coffee' })
-  map.put('vending', 32, 11)
-  map.put('cooler', 28, 11)
+  map.put('fridge', 17, 11, 1, 1, { spot: { type: 'machine', machine: 'fridge', prompt: 'Open The Fridge' } }); map.put('counter', 18, 11, 3, 1, { v: 'sink' }); map.put('counter', 29, 11, 3, 1, { v: 'coffee', spot: { type: 'machine', machine: 'coffee', prompt: 'Use The Coffee Machine' } })
+  map.put('vending', 32, 11, 1, 1, { spot: { type: 'machine', machine: 'vending', prompt: 'Use The Vending Machine' } })
+  map.put('microwave', 27, 11, 1, 1, { spot: { type: 'machine', machine: 'microwave', prompt: 'Use The Microwave' } }); map.put('cooler', 28, 11, 1, 1, { spot: { type: 'machine', machine: 'water', prompt: 'Get Water' } })
   // Game zones, one in each corner
   const corners = [[19, 15], [29, 15], [19, 22], [29, 22]]
   corners.forEach(([x, y], i) => {
@@ -107,7 +107,7 @@ function ground() {
   // Cafe
   map.fill(1, 2, 14, 21, 'p')
   map.hang('menu', 3); map.hang('menu', 7); map.hang('window', 11)
-  map.put('fridge', 1, 2); map.put('counter', 2, 2, 3, 1, { v: 'coffee' }); map.put('counter', 5, 2, 3, 1, { v: 'sink' }); map.put('shelf', 9, 2, 2)
+  map.put('fridge', 1, 2, 1, 1, { spot: { type: 'machine', machine: 'fridge', prompt: 'Open The Fridge' } }); map.put('counter', 2, 2, 3, 1, { v: 'coffee', spot: { type: 'machine', machine: 'coffee', prompt: 'Use The Coffee Machine' } }); map.put('counter', 5, 2, 3, 1, { v: 'sink' }); map.put('shelf', 9, 2, 2); map.put('microwave', 11, 2, 1, 1, { spot: { type: 'machine', machine: 'microwave', prompt: 'Use The Microwave' } }); map.put('cooler', 12, 2, 1, 1, { spot: { type: 'machine', machine: 'water', prompt: 'Get Water' } })
   map.put('cafe', 1, 5, 11, 1, { spot: { type: 'cafe', prompt: 'Order Food' } })
   map.put('npc', 4, 4, 1, 1, { look: 'barista' }); map.put('npc', 8, 4, 1, 1, { look: 'cook' })
   map.label('CAFE', 6.5, 5.95, '#ffe07a')
@@ -130,7 +130,7 @@ function ground() {
   map.hang('window', 38, 14); map.hang('window', 41, 14); map.hang('window', 44, 14)
   map.put('rug', 38, 17, 7, 4, { flat: true, accent: '#8f7fd6' })
   map.put('sofa', 38, 17, 3, 1); map.put('sofa', 42, 17, 3, 1); map.put('table', 40, 19, 2, 2, { v: 1 })
-  map.put('plant', 47, 15); map.put('plant', 47, 21); map.put('plant', 36, 21); map.put('vending', 46, 15)
+  map.put('plant', 47, 15); map.put('plant', 47, 21); map.put('plant', 36, 21); map.put('vending', 46, 15, 1, 1, { spot: { type: 'machine', machine: 'vending', prompt: 'Use The Vending Machine' } })
   map.put('planter', 30, 12); map.put('planter', 31, 12); map.put('planter', 32, 12)
   map.put('plant', 22, 21); map.put('plant', 27, 21)
   map.hang('window', 17); map.hang('window', 31); map.hang('poster', 20, 1, { v: 0 })
