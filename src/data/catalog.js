@@ -42,6 +42,7 @@ export const wardrobe = {
     dn: item('No Dress', 0),
     dr1: item('Sundress', 0, { color: '#ffd166', pattern: 'dots', accent: '#ffffff', dress: true }), dr2: item('Floral Dress', 60, { color: '#7fd1ae', pattern: 'floral', accent: '#ff7d9c', dress: true }),
     dr3: item('Little Black Dress', 120, { color: '#1d1d2b', dress: true }), dr4: item('Evening Gown', 250, { color: '#8e2a5f', pattern: 'shine', accent: '#ffd9ea', dress: true }),
+    dr5: item('Admin Dress', 0, { color: '#0d0f14', pattern: 'ironman', accent: '#37e6ff', dress: true, armor: true, adminOnly: true }),
   } },
   pants: { title: 'Pants', items: {
     pa1: item('Charcoal', 0, { color: '#4b4a63' }), pa2: item('Khaki', 0, { color: '#b89b6b' }), pa3: item('Denim', 0, { color: '#4a6fb0' }),
