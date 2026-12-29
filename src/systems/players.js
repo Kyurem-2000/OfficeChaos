@@ -80,12 +80,12 @@ export const deletePlayer = (uid, player) => patch('', {
 export const grant = (uid, wallet, amount) => patch(`wallets/${uid}`, { bonus: (wallet?.bonus || 0) + amount })
 
 export const buy = (uid, id, wallet, admin) => patch(`wallets/${uid}`, {
-  [`owned/${id}`]: true, last: id, spent: (wallet?.spent || 0) + (admin ? 0 : allItems[id].price),
+  [`owned/${id}`]: true, last: id, spent: (wallet?.spent || 0) + allItems[id].price,
 })
 export const wear = (uid, look) => patch(`players/${uid}`, { look })
 export const eat = (uid, id, wallet, admin, slot) => patch('', {
   [`players/${uid}/food/s${slot}`]: { id, at: stamp() },
-  [`wallets/${uid}/last`]: 'food', [`wallets/${uid}/spent`]: (wallet?.spent || 0) + (admin ? 0 : menu[id].price),
+  [`wallets/${uid}/last`]: 'food', [`wallets/${uid}/spent`]: (wallet?.spent || 0) + menu[id].price,
 })
 export const soloDay = now => Math.floor((now + UTC_OFFSET_HOURS * 3_600_000) / 86_400_000)
 export async function soloReward(uid, points, wallet, admin, now) {

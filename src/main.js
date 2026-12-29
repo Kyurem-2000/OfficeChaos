@@ -1,6 +1,6 @@
 import { adminDetail, adminRows, adminScreen, authScreen, boardScreen, cafeScreen, chatLines, chatScreen, confetti, exitScreen, helpScreen, homeScreen, liftScreen, lobby, peopleScreen, resultsScreen, settingsScreen, soloResult, wardrobeScreen } from './components/screens.js'
 import { building } from './components/building.js'
-import { ADMIN_EMAIL, allItems, defaultLook, FRIDGE_PICKS, fridgeIds, MAX_STACK, MEAL_MS, menu } from './data/catalog.js'
+import { ADMIN_EMAIL, allItems, defaultLook, FRIDGE_PICKS, fridgeIds, MAX_STACK, MEAL_MS, menu, PLAY_MS, PLAY_POINTS, verbFor } from './data/catalog.js'
 import { accounts } from './firebase/auth.js'
 import { configured } from './firebase/config.js'
 import { key as newKey, stamp, watch, watchLast, write } from './firebase/database.js'
@@ -45,6 +45,7 @@ const hours = () => shift(now(), config)
 const me = () => players[uid]
 const cash = () => admin ? Infinity : balance(wallet, stats?.[uid])
 const inside = () => Object.fromEntries(Object.entries(world).filter(([id, record]) => present(record, players[id], now(), config)))
+let onlineMs = 0, lastPlayTick = 0, currentStatus = 0 // Online or gaming time counted toward the next hourly reward, and your status from chrome().
 let fridge // Today's free snacks: { day, items: { fr1: true, ... } }, shared by everyone
 const overlays = ['people', 'wardrobe', 'board', 'settings', 'admin', 'help', 'lift', 'exit', 'cafe', 'chat', 'solo', 'room']
 
@@ -78,6 +79,7 @@ function chrome() {
   $$('.topbar nav button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.go === page)))
   view?.freeze(!office || panel || entering)
   const status = !session || !connected ? 0 : page === 'room' || page === 'solo' ? 1 : Date.now() - lastInput > IDLE_MS ? 2 : 0
+  currentStatus = status
   session?.status(status)
 }
 function info() {
@@ -114,7 +116,7 @@ function render() {
   else if (page === 'exit') { if (rendered !== page) markup(exitScreen(), page) }
   else if (page === 'help') { if (rendered !== page) markup(helpScreen(today, deskFor(me().desk)), page) }
   else if (page === 'settings') { const token = `settings:${wallet?.mustChange}`; if (rendered !== token) markup(settingsScreen(isMuted(), wallet?.mustChange), token) }
-  else if (page === 'chat') { if (rendered !== 'chat') markup(chatScreen(), 'chat'); renderChat() }
+  else if (page === 'chat') { if (rendered !== 'chat') markup(chatScreen(admin), 'chat'); renderChat() }
   else if (page === 'cafe') keepFocus(cafeScreen(cash(), me(), now(), admin, shop, active(me(), now()).length, fridgeStock(now())))
   else if (page === 'wardrobe') keepFocus(wardrobeScreen(me(), { ...defaultLook, ...me().look }, slot, wallet, cash(), admin))
   else if (page === 'people') keepFocus(peopleScreen(players, inside(), uid))
@@ -231,6 +233,21 @@ async function sendChat(text) {
   const message = String(text || '').trim()
   if (!message) throw new Error('Type a message first.')
   await write(`chat/${newKey('chat')}`, { uid, name: me().name, text: message, at: stamp() })
+}
+// Every hour spent online or gaming earns PLAY_POINTS. Idle, working and offline time doesn't count.
+// The database checks that claims are at least an hour apart, so a claim that is refused is retried later.
+function checkPlay(time) {
+  const elapsed = lastPlayTick ? Math.min(time - lastPlayTick, 5_000) : 0
+  lastPlayTick = time
+  if (session && connected && currentStatus !== 2) onlineMs += elapsed
+  if (admin || !session || onlineMs < PLAY_MS) return
+  onlineMs -= PLAY_MS
+  write(`wallets/${uid}/play`, { hours: (wallet?.play?.hours || 0) + 1, at: stamp() })
+    .then(() => notice(`+${PLAY_POINTS} pts for an hour online`))
+    .catch(() => { onlineMs += PLAY_MS })
+}
+function postAct(text) {
+  write(`chat/${newKey('chat')}`, { uid, name: me().name, text, at: stamp(), act: true }).catch(() => {})
 }
 function clearInvite() { const url = new URL(location.href); url.searchParams.delete('room'); history.replaceState(null, '', url) }
 function gone(reason) {
@@ -377,6 +394,7 @@ function tick() {
       if (!present(record, players[id], time, config) && !swept.has(mark) && !(id === uid && session)) { swept.add(mark); write(`world/${id}`, null).catch(() => {}) }
     }
   }
+  checkPlay(time)
   if (lastHours !== today.open) { lastHours = today.open; pushPeople() }
   if (page === 'home' || page === 'auth' || page === 'people' || page === 'admin') render()
   info(); chrome(); pushPeople()
@@ -389,6 +407,7 @@ function forget() {
   session?.stop(); session = undefined
   void closeRoom()
   players = {}; world = {}; wallet = null; stats = null; wallets = null; uid = undefined; admin = false; pendingScore = undefined
+  onlineMs = 0
 }
 async function signedIn(next) {
   forget()
@@ -434,7 +453,7 @@ const actions = {
   use: () => view?.act(),
   lift: async value => { const floor = Number(value); show('office'); if (floor !== view.me.floor) { await view.go({ floor, ...landing.lift, dir: 0 }); pushPeople() } },
   'clock-out': () => goHome(),
-  eat: async id => { await eat(uid, id, wallet, admin, pickSlot(me(), now())); sound('join'); notice(`${menu[id].icon} ${menu[id].name}. Enjoy!`); if (session) show('office') },
+  eat: async id => { await eat(uid, id, wallet, admin, pickSlot(me(), now())); postAct(`${verbFor(id)} ${menu[id].name}`); sound('join'); notice(`${menu[id].icon} ${menu[id].name}. Enjoy!`); if (session) show('office') },
   slot: value => { slot = value; render() },
   buy: async id => { await buy(uid, id, wallet, admin); await wear(uid, { ...defaultLook, ...me().look, [allItems[id].slot]: id }); sound('win') },
   wear: async id => { await wear(uid, { ...defaultLook, ...me().look, [allItems[id].slot]: id }) },
@@ -448,6 +467,11 @@ const actions = {
   dismiss: () => dismissMatch(code, uid, room.state.members),
   pick: value => { picked = value; armed = undefined; render() },
   'send-home': async () => { await write(`world/${picked}`, null); notice(`${players[picked].name} was sent home.`) },
+  'clear-chat': async () => {
+    if (!admin || !confirm('Clear the chat for everyone?')) return
+    await write('chat', null)
+    notice('Chat cleared.')
+  },
   reset: async () => {
     if (armed !== 'reset') return arm('reset')
     armed = undefined
@@ -465,7 +489,7 @@ const actions = {
     notice(`${player.name} was deleted.`); render()
   },
 }
-const needsConnection = new Set(['ready', 'start', 'dismiss', 'eat', 'buy', 'wear', 'reset', 'delete', 'send-home'])
+const needsConnection = new Set(['ready', 'start', 'dismiss', 'eat', 'buy', 'wear', 'reset', 'delete', 'send-home', 'clear-chat'])
 app.addEventListener('click', async event => {
   const button = event.target.closest('button')
   if (!button || button.dataset.dir) return

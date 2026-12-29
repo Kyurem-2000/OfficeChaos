@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs'
-import { ADMIN_EMAIL, ADMIN_KEY, allItems, CLOSE_HOUR, fridgeIds, menu, OPEN_HOUR, SOLO_DAILY_CAP, SOLO_GAP_MS, SOLO_MAX, UTC_OFFSET_HOURS, wardrobe, WELCOME_POINTS } from '../src/data/catalog.js'
+import { ADMIN_EMAIL, ADMIN_KEY, allItems, CLOSE_HOUR, fridgeIds, menu, OPEN_HOUR, PLAY_MS, PLAY_POINTS, SOLO_DAILY_CAP, SOLO_GAP_MS, SOLO_MAX, UTC_OFFSET_HOURS, wardrobe, WELCOME_POINTS } from '../src/data/catalog.js'
 
 // Rebuild database.rules.json with: node scripts/build-rules.mjs
 const signedIn = 'auth != null'
@@ -147,6 +147,12 @@ const today = `((now + ${UTC_OFFSET_HOURS * hour} - ${clock}) / ${24 * hour})`
 const soloGain = `(newData.child('total').val() - ${num('data', 'total')})`
 const gameIds = Object.keys(durations).join('|')
 
+// Hourly reward: one claim per hour, counted exactly. The first claim is allowed at any time.
+const playShape = only(['hours', 'at'], { hours: number(0, 1_000_000), at: typed('Number') })
+playShape['.validate'] = and(playShape['.validate'],
+  `newData.child('hours').val() === (data.child('hours').isNumber() ? data.child('hours').val() : 0) + 1`,
+  `newData.child('at').val() === now`,
+  `newData.child('at').val() >= (data.exists() ? data.child('at').val() : 0) + ${PLAY_MS}`)
 const building = {
   config: read('true', write(admin, only(['openHour', 'closeHour'], { openHour: number(0, 23), closeHour: val(and(number(1, 24)['.validate'], `newData.val() > newData.parent().child('openHour').val()`)) }))),
   names: read(admin, {
@@ -174,7 +180,7 @@ const building = {
     '$uid': read(self, write(admin, {
       bonus: number(-1_000_000_000, 1_000_000_000),
       spent: write(player, val(and(number(0, 1_000_000_000)['.validate'], or(admin, and(`newData.val() >= ${num('data.parent()', 'spent')}`,
-        `${WELCOME_POINTS} + ${num(`${root('stats')}.child($uid)`, 'total')} + ${num(wallet, 'bonus')} + ${num(`${wallet}.child('solo')`, 'total')} - newData.val() >= 0`))))),
+        `${WELCOME_POINTS} + ${num(`${root('stats')}.child($uid)`, 'total')} + ${num(wallet, 'bonus')} + ${num(`${wallet}.child('solo')`, 'total')} + ${PLAY_POINTS} * ${num(`${wallet}.child('play')`, 'hours')} - newData.val() >= 0`))))),
       last: write(player, text(12)),
       // One new item per write, and it must be paid for in that same write.
       owned: { '$item': write(and(player, '!data.exists()', 'newData.exists()'), val(and('newData.val() === true', `$item.matches(/^(${Object.keys(allItems).filter(id => !allItems[id].adminOnly).join('|')})$/)`,
@@ -183,6 +189,7 @@ const building = {
         total: number(0, 1_000_000_000), today: number(0, 1_000_000_000), day: number(0, 1_000_000), at: typed('Number'),
       })),
       mustChange: write(and(player, '!newData.exists()'), typed('Boolean')),
+      play: write(player, playShape),
       '$other': val(false),
     })),
   }),
@@ -207,14 +214,17 @@ building.wallets.$uid.solo['.validate'] = and(building.wallets.$uid.solo['.valid
 
 // Chat: anyone signed in can read and post. Each message is checked against the sender's own player name.
 building.chat = read(auth, {
+  // Only the admin can clear the whole chat.
+  '.write': admin,
   '$message': {
     '.write': or(and(auth, '!data.exists()', 'newData.exists()'), admin),
-    ...only(['uid', 'name', 'text', 'at'], {
-      uid: val(`newData.val() === ${uid}`),
-      name: val(`newData.isString() && newData.val() === ${root('players')}.child(${uid}).child('name').val()`),
-      text: text(140),
-      at: val('newData.val() === now'),
-    }),
+    '.validate': `newData.hasChildren(['uid', 'name', 'text', 'at'])`,
+    uid: val(`newData.val() === ${uid}`),
+    name: val(`newData.isString() && newData.val() === ${root('players')}.child(${uid}).child('name').val()`),
+    text: text(140),
+    at: val('newData.val() === now'),
+    act: val('newData.isBoolean() && newData.val() === true'),
+    '$other': val(false),
   },
 })
 // Today's free fridge snacks. The first write of each day wins; eating one of them is checked against this.

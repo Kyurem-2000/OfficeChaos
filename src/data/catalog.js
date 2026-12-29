@@ -10,6 +10,8 @@ export const OPEN_HOUR = 7
 export const CLOSE_HOUR = 18
 
 export const WELCOME_POINTS = 50
+export const PLAY_POINTS = 100 // Earned for every full hour online or gaming (not idle, working or offline).
+export const PLAY_MS = 3_600_000
 export const SOLO_MAX = 25
 export const SOLO_DAILY_CAP = 200
 export const SOLO_GAP_MS = 10_000
@@ -88,4 +90,5 @@ export const menu = {
   fr7: item('Yogurt Cup', 0, { icon: '🥛', machine: 'fridge', note: 'Free today' }), fr8: item('Sandwich', 0, { icon: '🥪', machine: 'fridge', note: 'Free today' }),
 }
 export const fridgeIds = Object.keys(menu).filter(id => menu[id].machine === 'fridge')
+export const verbFor = id => menu[id].machine === 'coffee' || menu[id].machine === 'water' || menu[id].fast || ['cola', 'pepsi', 'sprite'].includes(id) ? 'drinks' : 'eats'
 export const allItems = Object.fromEntries(Object.entries(wardrobe).flatMap(([slot, { items }]) => Object.entries(items).map(([id, value]) => [id, { ...value, slot }])))
