@@ -1,7 +1,7 @@
 import { DEFAULT_PASSWORD, MAX_STACK, menu, SOLO_MAX, shops, wardrobe, WELCOME_POINTS } from '../data/catalog.js'
 import { owns } from '../systems/economy.js'
 import { games } from '../systems/games.js'
-import { hourLabel, statusOf } from '../systems/hours.js'
+import { hourLabel, officeTime, statusOf } from '../systems/hours.js'
 import { achievements, leaderboard } from '../systems/scoring.js'
 import { esc, nick } from '../utils/ui.js'
 import { portrait } from '../world/characters.js'
@@ -70,6 +70,10 @@ export const helpScreen = (hours, desk) => `<section class="panel narrow"><h1>We
   <li><b>Walk</b> with the arrow keys or W A S D. On a phone, use the pad.</li><li><b>Use Things</b> with E or Space: machines, counters, the lift.</li>
   <li><b>Play</b> in the pantry on Level 1 and Level 2. Everyone who uses the same machine joins the same table.</li><li><b>Spend Points</b> at the cafe, the machines and the uniform shop on the ground floor.</li>
   <li><b>Your Desk</b> is in Lab ${desk.lab}. If you close the game without going home, your character works there until ${hourLabel(hours.closeHour)}. After that, offline characters go home.</li><li><b>Go Home</b> through the front doors on the ground floor. You can play at any hour. After ${hourLabel(hours.closeHour)}, 2 minutes without input sends you home.</li></ul></section>`
+export const chatScreen = () => `<section class="panel wide-panel chat"><div class="panel-head"><h1>Chat</h1><span class="caption">Everyone can read this. Newest at the bottom.</span></div>
+  <div class="chat-log" data-chat-list role="log" aria-live="polite"></div>
+  <form id="chat-form" class="chat-form"><input name="message" maxlength="140" autocomplete="off" placeholder="Say something" aria-label="Message"><button class="button primary">Send</button><p class="form-error" role="alert" data-error></p></form></section>`
+export const chatLines = (messages, uid) => messages.length ? messages.map(message => `<p class="chat-line${message.uid === uid ? ' mine' : ''}"><small>${officeTime(message.at)}</small> <b>${nick(message)}</b> ${esc(message.text)}</p>`).join('') : '<p class="muted">No messages yet. Say hi!</p>'
 export const settingsScreen = (muted, mustChange) => `<section class="panel narrow"><h1>Settings</h1><label class="toggle"><input type="checkbox" id="mute" ${muted ? 'checked' : ''}> Mute Sound Effects</label>
   <h2>Change Password</h2>${mustChange ? `<p class="notice">The admin reset your password to ${DEFAULT_PASSWORD}. Choose your own now.</p>` : ''}<form id="password-form">${field('old', 'Current Password', 'type="password" autocomplete="current-password"')}${field('new', 'New Password', 'type="password" minlength="6" autocomplete="new-password"')}<p class="form-error" role="alert" data-error></p><button class="button primary">Save Password</button></form>
   <hr><button class="button quiet" data-action="logout">Log Out</button><p class="caption">Logging out also takes your character home.</p></section>`

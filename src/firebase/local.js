@@ -41,6 +41,9 @@ if (typeof window !== 'undefined') {
   addEventListener('pagehide', () => { for (const changes of goodbyes.values()) commit(changes) })
 }
 export const database = {
+  watchLast(path, count, fn) {
+    return database.watch(path, value => fn(value && Object.fromEntries(Object.entries(value).slice(-count))))
+  },
   watch(path, fn) {
     if (path.startsWith('.info/')) { queueMicrotask(() => fn(path.endsWith('connected') ? true : 0)); return () => {} }
     const item = { path, fn, text: undefined }

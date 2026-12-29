@@ -69,9 +69,9 @@ function office(level, games) {
   map.hang('poster', 29, 1, { v: level + 1 })
   // Pantry kitchen along the wall
   map.hang('neon', 21, 10)
-  map.put('fridge', 17, 11, 1, 1, { spot: { type: 'machine', machine: 'fridge', prompt: 'Open The Fridge' } }); map.put('counter', 18, 11, 3, 1, { v: 'sink' }); map.put('counter', 29, 11, 3, 1, { v: 'coffee', spot: { type: 'machine', machine: 'coffee', prompt: 'Use The Coffee Machine' } })
+  map.put('fridge', 17, 11, 1, 1, { spot: { type: 'machine', machine: 'fridge', prompt: 'Open The Fridge' } }); map.put('counter', 18, 11, 3, 1, { v: 'sink' }); map.put('counter', 29, 11, 3, 1, { v: 'coffee' }); map.spots.push({ x: 29, y: 11, w: 1, h: 1, type: 'machine', machine: 'coffee', prompt: 'Use The Coffee Machine' }, { x: 30, y: 11, w: 2, h: 1, type: 'machine', machine: 'microwave', prompt: 'Use The Microwave' })
   map.put('vending', 32, 11, 1, 1, { spot: { type: 'machine', machine: 'vending', prompt: 'Use The Vending Machine' } })
-  map.put('microwave', 27, 11, 1, 1, { spot: { type: 'machine', machine: 'microwave', prompt: 'Use The Microwave' } }); map.put('cooler', 28, 11, 1, 1, { spot: { type: 'machine', machine: 'water', prompt: 'Get Water' } })
+  map.put('cooler', 28, 11, 1, 1, { spot: { type: 'machine', machine: 'water', prompt: 'Get Water' } })
   // Game zones, one in each corner
   const corners = [[19, 15], [29, 15], [19, 22], [29, 22]]
   corners.forEach(([x, y], i) => {
@@ -107,7 +107,7 @@ function ground() {
   // Cafe
   map.fill(1, 2, 14, 21, 'p')
   map.hang('menu', 3); map.hang('menu', 7); map.hang('window', 11)
-  map.put('fridge', 1, 2, 1, 1, { spot: { type: 'machine', machine: 'fridge', prompt: 'Open The Fridge' } }); map.put('counter', 2, 2, 3, 1, { v: 'coffee', spot: { type: 'machine', machine: 'coffee', prompt: 'Use The Coffee Machine' } }); map.put('counter', 5, 2, 3, 1, { v: 'sink' }); map.put('shelf', 9, 2, 2); map.put('microwave', 11, 2, 1, 1, { spot: { type: 'machine', machine: 'microwave', prompt: 'Use The Microwave' } }); map.put('cooler', 12, 2, 1, 1, { spot: { type: 'machine', machine: 'water', prompt: 'Get Water' } })
+  map.put('fridge', 1, 2, 1, 1, { spot: { type: 'machine', machine: 'fridge', prompt: 'Open The Fridge' } }); map.put('counter', 2, 2, 3, 1, { v: 'coffee' }); map.spots.push({ x: 2, y: 2, w: 1, h: 1, type: 'machine', machine: 'coffee', prompt: 'Use The Coffee Machine' }, { x: 3, y: 2, w: 2, h: 1, type: 'machine', machine: 'microwave', prompt: 'Use The Microwave' }); map.put('counter', 5, 2, 3, 1, { v: 'sink' }); map.put('shelf', 9, 2, 2); map.put('cooler', 12, 2, 1, 1, { spot: { type: 'machine', machine: 'water', prompt: 'Get Water' } })
   map.put('cafe', 1, 5, 11, 1, { spot: { type: 'cafe', prompt: 'Order Food' } })
   map.put('npc', 4, 4, 1, 1, { look: 'barista' }); map.put('npc', 8, 4, 1, 1, { look: 'cook' })
   map.label('CAFE', 6.5, 5.95, '#ffe07a')

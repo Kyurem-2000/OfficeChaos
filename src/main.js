@@ -1,9 +1,9 @@
-import { adminDetail, adminRows, adminScreen, authScreen, boardScreen, cafeScreen, confetti, exitScreen, helpScreen, homeScreen, liftScreen, lobby, peopleScreen, resultsScreen, settingsScreen, soloResult, wardrobeScreen } from './components/screens.js'
+import { adminDetail, adminRows, adminScreen, authScreen, boardScreen, cafeScreen, chatLines, chatScreen, confetti, exitScreen, helpScreen, homeScreen, liftScreen, lobby, peopleScreen, resultsScreen, settingsScreen, soloResult, wardrobeScreen } from './components/screens.js'
 import { building } from './components/building.js'
 import { ADMIN_EMAIL, allItems, defaultLook, FRIDGE_PICKS, fridgeIds, MAX_STACK, MEAL_MS, menu } from './data/catalog.js'
 import { accounts } from './firebase/auth.js'
 import { configured } from './firebase/config.js'
-import { watch, write } from './firebase/database.js'
+import { key as newKey, stamp, watch, watchLast, write } from './firebase/database.js'
 import { joinRoom, openRoom, roomCodePattern, sitAtCabinet } from './systems/room-manager.js'
 import { dismissMatch, startMatch, watchMatch } from './systems/game-manager.js'
 import { balance } from './systems/economy.js'
@@ -24,7 +24,7 @@ const solos = { toss: { title: 'Paper Toss', ...toss }, memory: { title: 'Memory
 const app = $('#app')
 app.innerHTML = `<div id="world"></div><div class="shell"><header class="topbar"><button class="brand" data-go="main">OFFICE<span>CHAOS</span></button>
     <div class="chips-bar" hidden><span id="place"></span><span id="clock"></span><span id="cash"></span></div>
-    <nav aria-label="Main menu" hidden><button data-go="people">Coworkers</button><button data-go="wardrobe">Wardrobe</button><button data-go="board">Leaderboard</button><button data-go="settings">Settings</button><button data-go="admin" hidden>Admin</button></nav></header>
+    <nav aria-label="Main menu" hidden><button data-go="people">Coworkers</button><button data-go="wardrobe">Wardrobe</button><button data-go="chat">Chat</button><button data-go="board">Leaderboard</button><button data-go="settings">Settings</button><button data-go="admin" hidden>Admin</button></nav></header>
   <main id="screen" tabindex="-1"></main><button id="closer" data-action="close" aria-label="Close">✕</button></div>
   <button id="prompt" data-action="use" hidden></button><p id="connection" role="status"></p>
   <div id="pad" aria-hidden="true"><button data-dir="3">▲</button><button data-dir="1">◀</button><button data-dir="2">▶</button><button data-dir="0">▼</button></div><button id="use" data-action="use" aria-hidden="true">A</button>
@@ -46,7 +46,7 @@ const me = () => players[uid]
 const cash = () => admin ? Infinity : balance(wallet, stats?.[uid])
 const inside = () => Object.fromEntries(Object.entries(world).filter(([id, record]) => present(record, players[id], now(), config)))
 let fridge // Today's free snacks: { day, items: { fr1: true, ... } }, shared by everyone
-const overlays = ['people', 'wardrobe', 'board', 'settings', 'admin', 'help', 'lift', 'exit', 'cafe', 'solo', 'room']
+const overlays = ['people', 'wardrobe', 'board', 'settings', 'admin', 'help', 'lift', 'exit', 'cafe', 'chat', 'solo', 'room']
 
 function notice(text, kind = '') {
   const element = document.createElement('p')
@@ -89,6 +89,7 @@ function info() {
   $('#connection').textContent = connected ? '' : 'Reconnecting…'
 }
 function show(next) {
+  if (next === 'chat') startChat()
   if (page === 'solo' && next !== 'solo') { soloGame?.stop?.(); soloGame = undefined }
   page = next
   rendered = undefined
@@ -113,6 +114,7 @@ function render() {
   else if (page === 'exit') { if (rendered !== page) markup(exitScreen(), page) }
   else if (page === 'help') { if (rendered !== page) markup(helpScreen(today, deskFor(me().desk)), page) }
   else if (page === 'settings') { const token = `settings:${wallet?.mustChange}`; if (rendered !== token) markup(settingsScreen(isMuted(), wallet?.mustChange), token) }
+  else if (page === 'chat') { if (rendered !== 'chat') markup(chatScreen(), 'chat'); renderChat() }
   else if (page === 'cafe') keepFocus(cafeScreen(cash(), me(), now(), admin, shop, active(me(), now()).length, fridgeStock(now())))
   else if (page === 'wardrobe') keepFocus(wardrobeScreen(me(), { ...defaultLook, ...me().look }, slot, wallet, cash(), admin))
   else if (page === 'people') keepFocus(peopleScreen(players, inside(), uid))
@@ -212,6 +214,23 @@ async function stockFridge() {
   if (fridge?.day === day) return
   const items = Object.fromEntries(shuffled(fridgeIds).slice(0, FRIDGE_PICKS).map(id => [id, true]))
   await write('fridge/current', { day, items }).catch(() => {})
+}
+// The chat keeps the newest 50 messages. Everyone signed in reads the same list.
+let messages = [], chatWatch
+function startChat() { chatWatch ??= watchLast('chat', 50, value => { messages = Object.values(value || {}).sort((a, b) => a.at - b.at); if (page === 'chat') renderChat() }, () => {}) }
+function renderChat() {
+  const list = $('[data-chat-list]', screen)
+  if (!list) return
+  const html = chatLines(messages, uid)
+  if (list.dataset.html === html) return
+  list.dataset.html = html
+  list.innerHTML = html
+  list.scrollTop = list.scrollHeight
+}
+async function sendChat(text) {
+  const message = String(text || '').trim()
+  if (!message) throw new Error('Type a message first.')
+  await write(`chat/${newKey('chat')}`, { uid, name: me().name, text: message, at: stamp() })
 }
 function clearInvite() { const url = new URL(location.href); url.searchParams.delete('room'); history.replaceState(null, '', url) }
 function gone(reason) {
@@ -465,6 +484,7 @@ app.addEventListener('click', async event => {
 app.addEventListener('change', event => { if (event.target.id === 'mute') { setMuted(event.target.checked); unlockSound() } })
 app.addEventListener('input', event => { if (event.target.id === 'search') { query = event.target.value; render() } })
 const forms = {
+  'chat-form': async (data, form) => { await sendChat(data.get('message')); form.reset() },
   'login-form': data => login(data.get('player-name'), data.get('password')),
   'register-form': data => { if (data.get('password') !== data.get('confirm')) throw new Error('The two passwords do not match.'); return register(data.get('player-name'), data.get('password')) },
   'password-form': async (data, form) => { await changePassword(uid, data.get('old'), data.get('new')); form.reset(); notice('Password changed.') },

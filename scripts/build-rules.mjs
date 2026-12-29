@@ -205,6 +205,18 @@ building.wallets.$uid.solo['.validate'] = and(building.wallets.$uid.solo['.valid
   `${soloGain} > 0 && ${soloGain} <= ${SOLO_MAX}`, `newData.child('day').val() === ${today}`,
   `newData.child('today').val() === (data.child('day').val() === ${today} ? ${num('data', 'today')} : 0) + ${soloGain}`, `newData.child('today').val() <= ${SOLO_DAILY_CAP}`)))
 
+// Chat: anyone signed in can read and post. Each message is checked against the sender's own player name.
+building.chat = read(auth, {
+  '$message': {
+    '.write': or(and(auth, '!data.exists()', 'newData.exists()'), admin),
+    ...only(['uid', 'name', 'text', 'at'], {
+      uid: val(`newData.val() === ${uid}`),
+      name: val(`newData.isString() && newData.val() === ${root('players')}.child(${uid}).child('name').val()`),
+      text: text(140),
+      at: val('newData.val() === now'),
+    }),
+  },
+})
 // Today's free fridge snacks. The first write of each day wins; eating one of them is checked against this.
 building.fridge = read('true', {
   current: {
