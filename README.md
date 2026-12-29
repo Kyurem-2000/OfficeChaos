@@ -23,7 +23,7 @@ npm ci
 npm run dev
 ```
 
-This is demo mode: players are saved in your browser only. Each tab is a separate player. The demo admin is `admin` / `demo-admin`.
+This is demo mode: players are saved in your browser only. Each tab is a separate player. The demo admin is `admin` / `DemoX`.
 
 ## Go online
 
@@ -31,7 +31,7 @@ This is demo mode: players are saved in your browser only. Each tab is a separat
 
 1. Create a project on the **Spark** (free) plan at console.firebase.google.com and register a **Web app**. Keep its config values for step 3.
 2. In **Authentication → Sign-in method**, turn on **Email/Password**. Players never see an email address; the game makes one from a random code. In **Settings → Authorized domains**, add `YOUR-USER.github.io`.
-3. **Create the admin before anyone else can use the site.** In **Authentication → Users → Add user**, enter the email `admin@officechaos.example.com` and your admin password. Whoever owns this email is the admin.
+3. **Create the admin before anyone else can use the site.** In **Authentication → Users → Add user**, enter the email `kyuremex310@gmail.com` and your admin password. Whoever owns this email is the admin.
    To add it from a password hash instead, run `npm run admin:hash` and then the import command it prints (run `npx firebase-tools login` first).
 4. Create a **Realtime Database** in locked mode. Open **Rules**, paste the whole of `database.rules.json` and publish.
 

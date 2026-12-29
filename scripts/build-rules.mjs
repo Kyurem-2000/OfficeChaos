@@ -140,7 +140,7 @@ const pays = (levels, last, price) => and(`${up(levels, 'wallets')}.child($uid).
   or(admin, `${up(levels, 'wallets')}.child($uid).child('spent').val() === ${num(wallet, 'spent')} + ${price}`))
 const wearable = slot => {
   const items = Object.entries(wardrobe[slot].items)
-  const free = items.filter(([, { price }]) => !price).map(([id]) => id)
+  const free = items.filter(([, { price, adminOnly }]) => !price && !adminOnly).map(([id]) => id)
   return val(and(oneOf(items.map(([id]) => id)), or(admin, `newData.val().matches(/^(${free.join('|')})$/)`, `${wallet}.child('owned').child(newData.val()).exists()`)))
 }
 const today = `((now + ${UTC_OFFSET_HOURS * hour} - ${clock}) / ${24 * hour})`
@@ -177,7 +177,7 @@ const building = {
         `${WELCOME_POINTS} + ${num(`${root('stats')}.child($uid)`, 'total')} + ${num(wallet, 'bonus')} + ${num(`${wallet}.child('solo')`, 'total')} - newData.val() >= 0`))))),
       last: write(player, text(12)),
       // One new item per write, and it must be paid for in that same write.
-      owned: { '$item': write(and(player, '!data.exists()', 'newData.exists()'), val(and('newData.val() === true', `$item.matches(/^(${Object.keys(allItems).join('|')})$/)`,
+      owned: { '$item': write(and(player, '!data.exists()', 'newData.exists()'), val(and('newData.val() === true', `$item.matches(/^(${Object.keys(allItems).filter(id => !allItems[id].adminOnly).join('|')})$/)`,
         or(admin, and(`newData.parent().parent().child('last').val() === $item`, `newData.parent().parent().child('spent').val() === ${num(wallet, 'spent')} + ${priceOf('$item', allItems)}`))))) },
       solo: write(player, only(['total', 'today', 'day', 'at'], {
         total: number(0, 1_000_000_000), today: number(0, 1_000_000_000), day: number(0, 1_000_000), at: typed('Number'),

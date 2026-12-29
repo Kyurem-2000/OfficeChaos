@@ -28,9 +28,10 @@ export function clockIn(uid, player, start, { onGone, onError }) {
       if (!connected) { joined = false; return }
       try {
         const { floor, x, y, dir } = desk
-        await disconnect(base).update({ floor, x, y, dir, status: 2, live: false, left: stamp() })
-        if (stopped) return disconnect(base).cancel()
+        // The rules only accept a disconnect entry for a record that already exists, so write it first.
         await write(base, { ...state, live: true, in: stamp(), sid })
+        await disconnect(base).update({ floor, x, y, dir, status: 2, live: false, left: stamp(), in: stamp(), sid })
+        if (stopped) return disconnect(base).cancel()
         joined = true
       } catch (error) {
         if (/permission.denied/i.test(`${error.code} ${error.message}`)) stop('removed')

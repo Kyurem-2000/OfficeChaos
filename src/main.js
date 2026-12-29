@@ -83,7 +83,7 @@ function info() {
   const set = (id, text) => { const element = $(id); if (element.textContent !== text) element.textContent = text }
   set('#clock', officeTime(now()))
   set('#cash', `${admin ? '∞' : cash().toLocaleString('en')} pts`)
-  set('#place', session ? floorNames[view.me.floor] : 'At home')
+  set('#place', session ? floorNames[view.me.floor] : 'At Home')
   $('#connection').textContent = connected ? '' : 'Reconnecting…'
 }
 function show(next) {
@@ -138,7 +138,7 @@ function renderAdmin(today) {
 }
 function renderRoom() {
   const current = room?.state
-  if (!current?.loaded || !current.members[uid]) { if (rendered !== 'connecting') markup('<section class="panel narrow"><h1>Taking a seat…</h1><button class="button quiet" data-action="leave">Leave table</button></section>', 'connecting'); return }
+  if (!current?.loaded || !current.members[uid]) { if (rendered !== 'connecting') markup('<section class="panel narrow"><h1>Taking a seat…</h1><button class="button quiet" data-action="leave">Leave Table</button></section>', 'connecting'); return }
   if (!current.active) {
     const token = `lobby:${current.host}`, floor = cabinets[1].some(({ id }) => id === current.game) ? floorNames[1] : floorNames[2]
     const html = lobby(current, uid, players, floor)
@@ -153,7 +153,7 @@ function renderRoom() {
     return
   }
   const data = match?.state
-  if (!data?.loaded || !data.game) { if (rendered !== 'sync') markup('<section class="panel narrow"><h1>Starting the machine…</h1><button class="button quiet" data-action="leave">Leave table</button></section>', 'sync'); return }
+  if (!data?.loaded || !data.game) { if (rendered !== 'sync') markup('<section class="panel narrow"><h1>Starting the machine…</h1><button class="button quiet" data-action="leave">Leave Table</button></section>', 'sync'); return }
   if (data.result) {
     const token = `result:${matchId}:${current.host}`
     if (rendered !== token) { markup(resultsScreen(data.game, data.result, rank(data.game, data.actions, data.result.points), uid, current.host, players), token); screen.focus() }
@@ -162,10 +162,10 @@ function renderRoom() {
   }
   const token = `playing:${matchId}`
   if (rendered === token) return
-  markup(`<section class="match-head"><div><p class="eyebrow">${games[data.game.type].title.toUpperCase()}</p><div class="match-clock" data-match-clock role="status"></div></div><button class="button quiet" data-action="leave">Leave table</button></section><section class="panel game-stage"><div data-gamebody></div></section>`, token)
+  markup(`<section class="match-head"><div><p class="eyebrow">${games[data.game.type].title.toUpperCase()}</p><div class="match-clock" data-match-clock role="status"></div></div><button class="button quiet" data-action="leave">Leave Table</button></section><section class="panel game-stage"><div data-gamebody></div></section>`, token)
   const body = $('[data-gamebody]')
   if (data.game.roster[uid]) mounted = games[data.game.type].mount(body, { game: data.game, uid, send: match.send, report })
-  else { body.innerHTML = '<h2>Match in progress</h2><p>You can join the next one from the table.</p>'; mounted = undefined }
+  else { body.innerHTML = '<h2>Match In Progress</h2><p>You can join the next one from the table.</p>'; mounted = undefined }
   screen.focus()
 }
 

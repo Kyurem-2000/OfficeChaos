@@ -83,7 +83,7 @@ try {
   browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || fallback })
 
   // The admin account is made outside the game, the way the README describes.
-  await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'admin@officechaos.example.com', password: 'test-admin-1' }) })
+  await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'kyuremex310@gmail.com', password: 'test-admin-1' }) })
   const boss = await open('boss')
   await fillLogin(boss, 'admin', 'wrong-one'); await boss.page.getByText('Wrong name or password.').waitFor()
   await fillLogin(boss, 'admin', 'test-admin-1'); await greeting(boss, 'admin')

@@ -20,8 +20,8 @@ export function present(record, player, now, config) {
   return today.open && record.left >= today.opensAt
 }
 export function statusOf(record) {
-  if (!record) return { color: 'off', label: 'At home' }
-  if (!record.live) return { color: 'yellow', label: 'Working (offline)' }
+  if (!record) return { color: 'off', label: 'At Home' }
+  if (!record.live) return { color: 'yellow', label: 'Working (Offline)' }
   return [{ color: 'green', label: 'Online' }, { color: 'red', label: 'Gaming' }, { color: 'yellow', label: 'Idle' }][record.status] || { color: 'green', label: 'Online' }
 }
 export const officeTime = now => {
@@ -29,4 +29,4 @@ export const officeTime = now => {
   const h = date.getUTCHours()
   return `${h % 12 || 12}:${String(date.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
 }
-export const hourLabel = h => h % 24 ? `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}` : 'midnight'
+export const hourLabel = h => h % 24 ? `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}` : 'Midnight'

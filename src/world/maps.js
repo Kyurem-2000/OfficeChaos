@@ -25,7 +25,7 @@ function blank(h) {
 }
 function core(map, level) {
   map.hang('lift', LIFT.x)
-  map.spots.push({ x: LIFT.x, y: LIFT.y, w: 2, h: 1, type: 'lift', prompt: 'Call the lift', bump: true })
+  map.spots.push({ x: LIFT.x, y: LIFT.y, w: 2, h: 1, type: 'lift', prompt: 'Call The Lift', bump: true })
   map.fill(STAIRS.up, STAIRS.y, 2, 1, 's')
   map.hang('stairs', STAIRS.up, 1, { level })
   if (level < 2) map.triggers.push({ x: STAIRS.up, y: STAIRS.y, type: 'stairs', to: level + 1 })
@@ -99,7 +99,7 @@ function ground() {
   map.hang('exit', 24, 23)
   for (const x of [24, 25]) map.triggers.push({ x, y: 23, type: 'exit' })
   // Reception
-  map.put('reception', 17, 12, 5, 1, { spot: { type: 'help', prompt: 'Ask reception' } })
+  map.put('reception', 17, 12, 5, 1, { spot: { type: 'help', prompt: 'Ask Reception' } })
   map.put('npc', 19, 11, 1, 1, { look: 'reception' })
   map.label('RECEPTION', 19.5, 9.6, '#ffffff')
   map.put('plant', 16, 12)
@@ -108,7 +108,7 @@ function ground() {
   map.fill(1, 2, 14, 21, 'p')
   map.hang('menu', 3); map.hang('menu', 7); map.hang('window', 11)
   map.put('fridge', 1, 2); map.put('counter', 2, 2, 3, 1, { v: 'coffee' }); map.put('counter', 5, 2, 3, 1, { v: 'sink' }); map.put('shelf', 9, 2, 2)
-  map.put('cafe', 1, 5, 11, 1, { spot: { type: 'cafe', prompt: 'Order food' } })
+  map.put('cafe', 1, 5, 11, 1, { spot: { type: 'cafe', prompt: 'Order Food' } })
   map.put('npc', 4, 4, 1, 1, { look: 'barista' }); map.put('npc', 8, 4, 1, 1, { look: 'cook' })
   map.label('CAFE', 6.5, 5.95, '#ffe07a')
   for (const [x, y] of [[3, 9], [9, 9], [3, 14], [9, 14], [3, 19], [9, 19]]) {
@@ -121,9 +121,9 @@ function ground() {
   map.fill(35, 0, 1, 13, '#'); map.fill(35, 13, 14, 2, '#')
   map.fill(35, 6, 1, 3, 'g')
   map.hang('mirror', 37); map.hang('mirror', 39); map.hang('window', 45); map.hang('poster', 43, 1, { v: 3 })
-  map.put('till', 41, 5, 4, 1, { spot: { type: 'shop', prompt: 'Browse the uniform shop' } })
+  map.put('till', 41, 5, 4, 1, { spot: { type: 'shop', prompt: 'Browse The Uniform Shop' } })
   map.put('npc', 42, 4, 1, 1, { look: 'tailor' })
-  for (const [x, y] of [[37, 9], [41, 9], [45, 9]]) map.put('clothes', x, y, 3, 1, { v: x, spot: { type: 'shop', prompt: 'Browse the uniform shop' } })
+  for (const [x, y] of [[37, 9], [41, 9], [45, 9]]) map.put('clothes', x, y, 3, 1, { v: x, spot: { type: 'shop', prompt: 'Browse The Uniform Shop' } })
   map.put('mannequin', 47, 3); map.put('mannequin', 36, 11); map.put('plant', 48, 11)
   map.label('UNIFORM SHOP', 43, 5.95, '#f6a3e2')
   // Lounge
@@ -141,7 +141,7 @@ export const cabinets = {
   2: [{ id: 'draw', title: 'Draw & Betray', accent: '#79dcff' }, { id: 'impostor', title: 'Office Impostor', accent: '#c4a0ff' }, { id: 'memory', title: 'Memory Files', accent: '#7be0b0' }],
 }
 export const floors = [ground(), office(1, cabinets[1]), office(2, cabinets[2])]
-export const floorNames = ['Ground floor', 'Level 1', 'Level 2']
+export const floorNames = ['Ground Floor', 'Level 1', 'Level 2']
 export const placeNames = ['Lobby, cafe and shop', 'Labs 1A–1D and pantry', 'Labs 2A–2D and pantry']
 
 // Every player has their own desk: fill one seat per lab before starting on the next row.

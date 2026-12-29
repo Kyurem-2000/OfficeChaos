@@ -81,7 +81,7 @@ let listener = () => {}
 const enter = user => { sessionStorage.setItem(SESSION, JSON.stringify(user)); listener(user) }
 async function verify(email, password) {
   let entry = load(localStorage, LOGINS)[email]
-  if (!entry && email === ADMIN_EMAIL) { await saveLogin(email, 'demo-admin', 'demoadmin'); entry = load(localStorage, LOGINS)[email] }
+  if (!entry && email === ADMIN_EMAIL) { await saveLogin(email, 'DemoX', 'demoadmin'); entry = load(localStorage, LOGINS)[email] }
   if (!entry || entry.hash !== await hash(password, entry.salt)) throw failure('auth/invalid-credential')
   return { uid: entry.uid, email }
 }
