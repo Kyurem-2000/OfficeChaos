@@ -121,8 +121,14 @@ function person(canvas, look, dir, step, column) {
     if (kind === 'torso' && 'tT'.includes(key)) color = pattern(shirt, x, y, view) || color
     if (kind === 'legs' && 'pP'.includes(key)) { if (pants.shorts && y > 0) color = skin; if (pants.stripe && (x === 4 || x === 11)) color = pants.stripe }
     if (kind === 'legs' && pants.skirt && key === 'b') color = skin
-    // Admin Pants: dark armour with cyan outline and a plate line down each leg.
-    if (kind === 'legs' && pants.armor) { if (key === 'o') color = pants.accent; if ('pP'.includes(key) && (x === 5 || x === 10)) color = shade(pants.color, .12) }
+    // Admin Pants: black armour like the Admin Shirt, with neon cyan on the hip belt, thigh and knee lights, and side plates.
+    if (kind === 'legs' && pants.armor && 'opP'.includes(key)) {
+      if (key === 'o') color = '#07080c'
+      else if (y === 0) color = pants.accent
+      else if ((x === 5 || x === 10) && y <= 2) color = pants.accent
+      else if (x === 4 || x === 11) color = '#262c3d'
+      else color = key === 'P' ? shade(pants.color, .08) : pants.color
+    }
     g.fillStyle = color
     g.fillRect(x, top + y, 1, 1)
   }))
