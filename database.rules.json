@@ -61,13 +61,13 @@
             ".validate": "(newData.isString() && newData.val().matches(/^(ti1|ti2|ti3|ti4|ti5|ti6)$/)) && (((auth != null && auth.token.email === 'kyuremex310@gmail.com')) || (newData.val().matches(/^(ti1|ti2|ti3|ti4|ti5|ti6)$/)) || (root.child('wallets').child($uid).child('owned').child(newData.val()).exists()))"
           },
           "shirt": {
-            ".validate": "(newData.isString() && newData.val().matches(/^(sh1|sh2|sh3|sh4|sh5|sh6|sh7|sh8|sh9|sh10|sh11|sh12|sh13|sh14|sh15|sh16)$/)) && (((auth != null && auth.token.email === 'kyuremex310@gmail.com')) || (newData.val().matches(/^(sh1|sh2|sh3|sh4|sh13)$/)) || (root.child('wallets').child($uid).child('owned').child(newData.val()).exists()))"
+            ".validate": "(newData.isString() && newData.val().matches(/^(sh1|sh2|sh3|sh4|sh5|sh6|sh7|sh8|sh9|sh10|sh11|sh12|sh13|sh14|sh15)$/)) && (((auth != null && auth.token.email === 'kyuremex310@gmail.com')) || (newData.val().matches(/^(sh1|sh2|sh3|sh4|sh13)$/)) || (root.child('wallets').child($uid).child('owned').child(newData.val()).exists()))"
           },
           "dress": {
             ".validate": "(newData.isString() && newData.val().matches(/^(dn|dr1|dr2|dr3|dr4)$/)) && (((auth != null && auth.token.email === 'kyuremex310@gmail.com')) || (newData.val().matches(/^(dn|dr1)$/)) || (root.child('wallets').child($uid).child('owned').child(newData.val()).exists()))"
           },
           "pants": {
-            ".validate": "(newData.isString() && newData.val().matches(/^(pa1|pa2|pa3|pa4|pa5|pa6|pa7|pa8|pa9|pa10)$/)) && (((auth != null && auth.token.email === 'kyuremex310@gmail.com')) || (newData.val().matches(/^(pa1|pa2|pa3|pa7)$/)) || (root.child('wallets').child($uid).child('owned').child(newData.val()).exists()))"
+            ".validate": "(newData.isString() && newData.val().matches(/^(pa1|pa2|pa3|pa4|pa5|pa6|pa7|pa8|pa9)$/)) && (((auth != null && auth.token.email === 'kyuremex310@gmail.com')) || (newData.val().matches(/^(pa1|pa2|pa3|pa7)$/)) || (root.child('wallets').child($uid).child('owned').child(newData.val()).exists()))"
           },
           "hat": {
             ".validate": "(newData.isString() && newData.val().matches(/^(no|cap|beanie|headset|hard|party|cat|crown|bow|mask)$/)) && (((auth != null && auth.token.email === 'kyuremex310@gmail.com')) || (newData.val().matches(/^(no)$/)) || (root.child('wallets').child($uid).child('owned').child(newData.val()).exists()))"

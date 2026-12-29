@@ -36,7 +36,7 @@ export const wardrobe = {
     sh9: item('Boss Suit', 150, { color: '#3a3b55', pattern: 'suit', accent: '#d6405a' }), sh10: item('Aloha Shirt', 180, { color: '#1fa3c9', pattern: 'floral', accent: '#ffd257' }),
     sh11: item('Galaxy Jumper', 300, { color: '#4a2f8f', pattern: 'stars', accent: '#ffe9a8' }), sh12: item('Golden Jacket', 800, { color: '#e8b52b', pattern: 'shine', accent: '#fff3b0' }),
     sh13: item('Pink Blouse', 0, { color: '#f7b6d2', pattern: 'dots', accent: '#ffffff' }), sh14: item('Lavender Top', 40, { color: '#b7a6e6', pattern: 'dots', accent: '#7d62c9' }),
-    sh15: item('Iron Suit', 0, { color: '#0d0f14', pattern: 'ironman', accent: '#37e6ff', full: true, adminOnly: true }), sh16: item('Admin Polo', 0, { color: '#c0392b', pattern: 'polo', adminOnly: true }),
+    sh15: item('Admin Shirt', 0, { color: '#0d0f14', pattern: 'ironman', accent: '#37e6ff', adminOnly: true }),
   } },
   dress: { title: 'Dresses', items: {
     dn: item('No Dress', 0),
@@ -46,11 +46,11 @@ export const wardrobe = {
   pants: { title: 'Pants', items: {
     pa1: item('Charcoal', 0, { color: '#4b4a63' }), pa2: item('Khaki', 0, { color: '#b89b6b' }), pa3: item('Denim', 0, { color: '#4a6fb0' }),
     pa4: item('Shorts', 60, { color: '#5d8f6b', shorts: true }), pa5: item('Track Pants', 80, { color: '#262a45', stripe: '#ffffff' }), pa6: item('Hot Pink', 100, { color: '#e2529b' }),
-    pa7: item('Pleated Skirt', 0, { color: '#6b4f8f', skirt: true }), pa8: item('Denim Skirt', 40, { color: '#4a6fb0', skirt: true }), pa9: item('Admin Slacks', 0, { color: '#2b2b33', adminOnly: true }), pa10: item('Admin Chinos', 0, { color: '#e8e1c5', adminOnly: true }),
+    pa7: item('Pleated Skirt', 0, { color: '#6b4f8f', skirt: true }), pa8: item('Denim Skirt', 40, { color: '#4a6fb0', skirt: true }), pa9: item('Admin Pants', 0, { color: '#0d0f14', accent: '#37e6ff', armor: true, adminOnly: true }),
   } },
   hat: { title: 'Hats', items: {
     no: item('No Hat', 0), cap: item('Red Cap', 80), beanie: item('Beanie', 90), headset: item('Headset', 120), hard: item('Hard Hat', 140),
-    party: item('Party Hat', 160), cat: item('Cat Ears', 220), crown: item('Crown', 1000), bow: item('Hair Bow', 30), mask: item('Iron Mask', 0, { color: '#16181f', accent: '#37e6ff', adminOnly: true }),
+    party: item('Party Hat', 160), cat: item('Cat Ears', 220), crown: item('Crown', 1000), bow: item('Hair Bow', 30), mask: item('Admin Mask', 0, { color: '#16181f', accent: '#37e6ff', adminOnly: true }),
   } },
 }
 export const defaultLook = { skin: 'sk2', hair: 'ha1', tint: 'ti1', dress: 'dn', shirt: 'sh2', pants: 'pa1', hat: 'no' }
