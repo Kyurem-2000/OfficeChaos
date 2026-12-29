@@ -1,0 +1,23 @@
+{
+  "name": "office-chaos",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test \"test/*.test.js\"",
+    "test:multiplayer": "node scripts/multiplayer.mjs",
+    "rules": "node scripts/build-rules.mjs",
+    "admin:hash": "node scripts/admin-hash.mjs"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1",
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "vite": "^7.3.0"
+  }
+}

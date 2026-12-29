@@ -1,0 +1,10 @@
+node_modules/
+admin-user.json
+dist/
+.env*
+!.env.example
+*-debug.log
+test-results/
+playwright-report/
+.firebase/
+_old-version/

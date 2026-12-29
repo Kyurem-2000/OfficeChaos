@@ -1,0 +1,497 @@
+import { adminDetail, adminRows, adminScreen, authScreen, boardScreen, cafeScreen, confetti, exitScreen, helpScreen, homeScreen, liftScreen, lobby, peopleScreen, resultsScreen, settingsScreen, soloResult, wardrobeScreen } from './components/screens.js'
+import { building } from './components/building.js'
+import { ADMIN_EMAIL, allItems, defaultLook, MEAL_MS, menu } from './data/catalog.js'
+import { accounts } from './firebase/auth.js'
+import { configured } from './firebase/config.js'
+import { watch, write } from './firebase/database.js'
+import { joinRoom, openRoom, roomCodePattern, sitAtCabinet } from './systems/room-manager.js'
+import { dismissMatch, startMatch, watchMatch } from './systems/game-manager.js'
+import { balance } from './systems/economy.js'
+import { games, rank } from './systems/games.js'
+import { officeTime, present, shift } from './systems/hours.js'
+import { buy, changePassword, deletePlayer, eat, ensureAdmin, grant, login, register, resetPassword, soloReward, wear } from './systems/players.js'
+import { clockIn } from './systems/presence.js'
+import { saveScore } from './systems/scoring.js'
+import * as memory from './solo/memory.js'
+import * as toss from './solo/toss.js'
+import { $, $$, clock, seconds } from './utils/ui.js'
+import { isMuted, setMuted, sound, unlockSound } from './utils/sound.js'
+import { cabinets, deskFor, floorNames, landing, spawn } from './world/maps.js'
+
+const IDLE_MS = 120_000
+const solos = { toss: { title: 'Paper Toss', ...toss }, memory: { title: 'Memory Files', ...memory } }
+const app = $('#app')
+app.innerHTML = `<div id="world"></div><div class="shell"><header class="topbar"><button class="brand" data-go="main">OFFICE<span>CHAOS</span></button>
+    <div class="chips-bar" hidden><span id="place"></span><span id="clock"></span><span id="cash"></span></div>
+    <nav aria-label="Main menu" hidden><button data-go="people">Coworkers</button><button data-go="wardrobe">Wardrobe</button><button data-go="board">Leaderboard</button><button data-go="settings">Settings</button><button data-go="admin" hidden>Admin</button></nav></header>
+  <main id="screen" tabindex="-1"></main><button id="closer" data-action="close" aria-label="Close">✕</button></div>
+  <button id="prompt" data-action="use" hidden></button><p id="connection" role="status"></p>
+  <div id="pad" aria-hidden="true"><button data-dir="3">▲</button><button data-dir="1">◀</button><button data-dir="2">▶</button><button data-dir="0">▼</button></div><button id="use" data-action="use" aria-hidden="true">A</button>
+  <div class="toasts" aria-live="polite" aria-atomic="false"></div>`
+
+const screen = $('#screen')
+const invite = (new URL(location.href).searchParams.get('room') || '').toUpperCase()
+let waitingRoom = roomCodePattern.test(invite) ? invite : ''
+let page = 'loading', authMode = 'login', connected = false, offset = 0, busy = false
+let user, uid, admin = false, players = {}, world = {}, wallet = null, stats = null, config = null, wallets = null, loaded = new Set(), stops = []
+let session, view, entering = false, soloGame, spot, lastInput = Date.now(), slot = 'shirt', daily = true
+let room, code, match, matchId, mounted, rendered, finalizing = false, retryAt = 0, claiming = false, seenPresence
+let recentResult, liveMatch, savedResult, recording = false, pendingScore, scoreRetry = 0
+let picked, armed, armTimer, query = '', lastHours
+const swept = new Set()
+const now = () => Date.now() + offset
+const hours = () => shift(now(), config)
+const me = () => players[uid]
+const cash = () => admin ? Infinity : balance(wallet, stats?.[uid])
+const inside = () => Object.fromEntries(Object.entries(world).filter(([id, record]) => present(record, players[id], now(), config)))
+const overlays = ['people', 'wardrobe', 'board', 'settings', 'admin', 'help', 'lift', 'exit', 'cafe', 'solo', 'room']
+
+function notice(text, kind = '') {
+  const element = document.createElement('p')
+  element.className = `toast ${kind}`
+  element.textContent = text
+  $('.toasts').append(element)
+  setTimeout(() => element.remove(), 4500)
+}
+function report(error) {
+  console.warn(error)
+  const message = error?.message || 'Something went wrong. Try again.'
+  notice(/permission.denied/i.test(`${error?.code} ${message}`) ? 'That was not accepted. Check your points, the time or the connection, then try again.' : message, 'error')
+}
+
+// ---------- Screens ----------
+function markup(content, token) {
+  rendered = token
+  screen.innerHTML = content
+  $('[data-building]', screen)?.append(building(hours().open))
+}
+function chrome() {
+  const office = Boolean(session), panel = office && overlays.includes(page)
+  document.body.classList.toggle('office', office)
+  document.body.classList.toggle('panel-open', panel)
+  $('#closer').hidden = !panel || page === 'room' || page === 'exit'
+  $('.topbar nav').hidden = !me()
+  $('.chips-bar').hidden = !me()
+  $('[data-go="admin"]').hidden = !admin
+  $$('.topbar nav button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.go === page)))
+  view?.freeze(!office || panel || entering)
+  const status = !session || !connected ? 0 : page === 'room' || page === 'solo' ? 1 : Date.now() - lastInput > IDLE_MS ? 2 : 0
+  session?.status(status)
+}
+function info() {
+  if (!me()) return
+  const set = (id, text) => { const element = $(id); if (element.textContent !== text) element.textContent = text }
+  set('#clock', officeTime(now()))
+  set('#cash', `${admin ? '∞' : cash().toLocaleString('en')} pts`)
+  set('#place', session ? floorNames[view.me.floor] : 'At home')
+  $('#connection').textContent = connected ? '' : 'Reconnecting…'
+}
+function show(next) {
+  if (page === 'solo' && next !== 'solo') { soloGame?.stop?.(); soloGame = undefined }
+  page = next
+  rendered = undefined
+  picked = next === 'admin' ? picked : undefined
+  armed = undefined
+  render()
+  chrome()
+  if (overlays.includes(next) || !session) screen.focus({ preventScroll: true })
+  screen.scrollTop = 0
+}
+const back = () => show(session ? 'office' : user ? 'home' : 'auth')
+function render() {
+  const today = hours()
+  if (page === 'loading') { if (rendered !== page) markup('<p class="loading">Opening the office…</p>', page) }
+  else if (page === 'auth') { const token = `auth:${authMode}:${today.open}`; if (rendered !== token) markup(authScreen(authMode, { demo: !configured, hours: today }), token) }
+  else if (page === 'home') {
+    const count = Object.values(inside()).length, token = `home:${JSON.stringify([today.open, count, me().look, wallet?.mustChange, entering, waitingRoom, today.openHour, today.closeHour])}`
+    if (rendered !== token) markup(homeScreen(me(), { hours: today, inside: count, mustChange: wallet?.mustChange, waiting: waitingRoom }), token)
+    if (entering) $('[data-action="enter"]', screen).disabled = true
+  } else if (page === 'office') { if (rendered !== page) markup('', page) }
+  else if (page === 'lift') { if (rendered !== page) markup(liftScreen(view.me.floor), page) }
+  else if (page === 'exit') { if (rendered !== page) markup(exitScreen(), page) }
+  else if (page === 'help') { if (rendered !== page) markup(helpScreen(today, deskFor(me().desk)), page) }
+  else if (page === 'settings') { const token = `settings:${wallet?.mustChange}`; if (rendered !== token) markup(settingsScreen(isMuted(), wallet?.mustChange), token) }
+  else if (page === 'cafe') keepFocus(cafeScreen(cash(), me(), now(), admin))
+  else if (page === 'wardrobe') keepFocus(wardrobeScreen(me(), { ...defaultLook, ...me().look }, slot, wallet, cash(), admin))
+  else if (page === 'people') keepFocus(peopleScreen(players, inside(), uid))
+  else if (page === 'board') keepFocus(boardScreen(daily, stats, uid, players))
+  else if (page === 'admin') renderAdmin(today)
+  else if (page === 'room') renderRoom()
+}
+function keepFocus(html) {
+  if (rendered === html) return
+  const { action, value } = document.activeElement?.dataset || {}
+  const top = screen.scrollTop
+  markup(html, html)
+  screen.scrollTop = top
+  if (action) $(`[data-action="${action}"][data-value="${value}"], [data-value="${value}"]`, screen)?.focus({ preventScroll: true })
+}
+function fill(element, html) { if (element && element.dataset.html !== html) { element.dataset.html = html; element.innerHTML = html } }
+function renderAdmin(today) {
+  if (rendered !== 'admin') { markup(adminScreen(today), 'admin'); $('#search').value = query }
+  const records = inside(), balances = Object.fromEntries(Object.keys(players).map(id => [id, balance(wallets?.[id], stats?.[id])]))
+  const live = Object.values(records)
+  fill($('[data-totals]'), `<span><b>${Object.keys(players).length}</b> players</span><span><b>${live.filter(record => record.live).length}</b> online</span><span><b>${live.filter(record => record.live && record.status === 1).length}</b> gaming</span>`)
+  fill($('[data-rows]'), adminRows({ players, records, balances, stats, query, selected: picked }))
+  const detail = $('[data-detail]'), html = adminDetail(players[picked], records[picked], balances[picked], armed)
+  if (detail.dataset.html !== html) { const typed = $('input', detail)?.value; fill(detail, html); if (typed && $('input', detail)) $('input', detail).value = typed }
+}
+function renderRoom() {
+  const current = room?.state
+  if (!current?.loaded || !current.members[uid]) { if (rendered !== 'connecting') markup('<section class="panel narrow"><h1>Taking a seat…</h1><button class="button quiet" data-action="leave">Leave table</button></section>', 'connecting'); return }
+  if (!current.active) {
+    const token = `lobby:${current.host}`, floor = cabinets[1].some(({ id }) => id === current.game) ? floorNames[1] : floorNames[2]
+    const html = lobby(current, uid, players, floor)
+    if (rendered !== token) return markup(html, token)
+    const template = document.createElement('template')
+    template.innerHTML = html
+    fill($('[data-live]', screen), $('[data-live]', template.content).innerHTML)
+    for (const action of ['ready', 'start']) {
+      const button = $(`[data-action="${action}"]`, screen), next = $(`[data-action="${action}"]`, template.content)
+      if (button && next) { button.disabled = next.disabled; if (button.textContent !== next.textContent) button.textContent = next.textContent }
+    }
+    return
+  }
+  const data = match?.state
+  if (!data?.loaded || !data.game) { if (rendered !== 'sync') markup('<section class="panel narrow"><h1>Starting the machine…</h1><button class="button quiet" data-action="leave">Leave table</button></section>', 'sync'); return }
+  if (data.result) {
+    const token = `result:${matchId}:${current.host}`
+    if (rendered !== token) { markup(resultsScreen(data.game, data.result, rank(data.game, data.actions, data.result.points), uid, current.host, players), token); screen.focus() }
+    if (recentResult !== matchId) { recentResult = matchId; if (data.result.winner) { confetti(); sound('win') } }
+    return
+  }
+  const token = `playing:${matchId}`
+  if (rendered === token) return
+  markup(`<section class="match-head"><div><p class="eyebrow">${games[data.game.type].title.toUpperCase()}</p><div class="match-clock" data-match-clock role="status"></div></div><button class="button quiet" data-action="leave">Leave table</button></section><section class="panel game-stage"><div data-gamebody></div></section>`, token)
+  const body = $('[data-gamebody]')
+  if (data.game.roster[uid]) mounted = games[data.game.type].mount(body, { game: data.game, uid, send: match.send, report })
+  else { body.innerHTML = '<h2>Match in progress</h2><p>You can join the next one from the table.</p>'; mounted = undefined }
+  screen.focus()
+}
+
+// ---------- The building ----------
+function pushPeople() {
+  if (!view || !session) return
+  const time = now(), list = []
+  for (const [id, record] of Object.entries(inside())) {
+    if (id === uid) continue
+    list.push({ uid: id, name: players[id].name, look: players[id].look, icon: snack(players[id], time), color: !record.live ? 'yellow' : ['green', 'red', 'yellow'][record.status], floor: record.floor, x: record.x, y: record.y, dir: record.dir })
+  }
+  const status = page === 'room' || page === 'solo' ? 'red' : Date.now() - lastInput > IDLE_MS ? 'yellow' : 'green'
+  list.push({ uid, name: me().name, look: me().look, icon: snack(me(), time), color: status })
+  view.people(list, uid)
+  const food = me().food
+  view.fast(Boolean(food && menu[food.id]?.fast && time - food.at < MEAL_MS))
+}
+const snack = (player, time) => player.food && time - player.food.at < MEAL_MS ? menu[player.food.id]?.icon : ''
+async function enter() {
+  if (session || entering) return
+  if (!connected) throw new Error('No connection. Try again in a moment.')
+  entering = true
+  render()
+  try {
+    const { createWorld } = await import('./world/world.js')
+    view ??= createWorld($('#world'), { onStep: (position, urgent) => session?.step(position, urgent), onSpot: showPrompt, onTrigger: trigger, onInteract: interact })
+    const record = world[uid], previous = present(record, me(), now(), config) ? record : null
+    const start = previous ? { floor: previous.floor, x: previous.x, y: previous.y, dir: previous.dir } : { ...spawn, x: spawn.x + Math.floor(Math.random() * 2), y: spawn.y - Math.floor(Math.random() * 5) }
+    lastInput = Date.now()
+    session = clockIn(uid, me(), start, { onGone: gone, onError: report })
+    show('office')
+    pushPeople()
+    await view.go(start, true)
+    if (!localStorage.getItem('office-welcomed')) { localStorage.setItem('office-welcomed', '1'); show('help') }
+    sound('join')
+    if (waitingRoom) { const target = waitingRoom; waitingRoom = ''; clearInvite(); await sit(() => joinRoom(target, uid, me())).catch(report) }
+  } finally { entering = false; chrome(); render() }
+}
+function clearInvite() { const url = new URL(location.href); url.searchParams.delete('room'); history.replaceState(null, '', url) }
+function gone(reason) {
+  session = undefined
+  void closeRoom()
+  show(user && me() ? 'home' : 'loading')
+  notice(reason === 'elsewhere' ? 'You opened the game somewhere else, so this window went home.' : 'Your character was sent home. You can come back in.')
+}
+async function goHome(message) {
+  const leaving = session
+  session = undefined
+  await closeRoom()
+  show('home')
+  if (message) notice(message)
+  await leaving?.leave().catch(report)
+}
+function showPrompt(next) {
+  spot = next
+  const button = $('#prompt')
+  button.hidden = !spot
+  if (spot) button.innerHTML = `<kbd>E</kbd> ${spot.prompt}`
+  $('#use').classList.toggle('ready', Boolean(spot))
+}
+function trigger(item) {
+  if (item.type === 'exit') return show('exit')
+  sound()
+  view.go({ floor: item.to, ...landing.stairs, dir: 0 }).then(pushPeople).catch(report)
+}
+function interact(target) {
+  sound()
+  if (target.type === 'shop') { slot = 'shirt'; return show('wardrobe') }
+  if (['lift', 'cafe', 'help'].includes(target.type)) return show(target.type)
+  if (target.type !== 'game') return
+  if (solos[target.game]) return playSolo(target.game)
+  sit(() => sitAtCabinet(target.game, uid, me(), now())).catch(report)
+}
+function playSolo(id) {
+  show('solo')
+  const { title, mount } = solos[id]
+  markup('<section class="panel narrow solo"></section>', 'solo')
+  soloGame = { id, stop: mount($('.solo', screen), async score => {
+    let gain = 0
+    try { gain = await soloReward(uid, score, wallet, admin, now()) } catch (error) { report(error) }
+    if (page === 'solo') { markup(soloResult(title, score, gain, admin), 'solo'); if (gain) sound('win') }
+  }) }
+}
+
+// ---------- Game tables ----------
+async function sit(find) {
+  if (room || busy) return
+  if (!connected) throw new Error('No connection. Try again in a moment.')
+  busy = true
+  show('room')
+  try { followRoom(await find()) } catch (error) { if (page === 'room') show('office'); throw error } finally { busy = false }
+}
+function followRoom(next) {
+  code = next
+  seenPresence = undefined
+  const opened = openRoom(code, uid, state => {
+    if (room !== opened) return
+    if (state.loaded) {
+      const online = new Set(Object.keys(state.presence))
+      if (seenPresence) for (const id of online) if (id !== uid && !seenPresence.has(id) && state.members[id]) notice(`${state.members[id].name} joined the table.`)
+      seenPresence = online
+    }
+    if (state.loaded && state.active?.id !== matchId) {
+      match?.stop()
+      match = null; mounted = undefined; matchId = state.active?.id; finalizing = false; retryAt = 0
+      if (matchId) match = watchMatch(code, matchId, uid, () => { if (page === 'room') render() }, report)
+    }
+    if (page === 'room') render()
+  }, report)
+  room = opened
+  sound('join')
+  show('room')
+}
+async function closeRoom() {
+  if (room) tickMatch(now())
+  const old = room
+  room = undefined
+  match?.stop()
+  match = null; matchId = undefined; mounted = undefined
+  if (old) await old.close(true).catch(() => {})
+}
+function tickMatch(time) {
+  const current = room?.state
+  if (current?.loaded && connected && current.presence[uid] && current.host !== uid && !current.presence[current.host] && !claiming && time > retryAt) {
+    claiming = true
+    retryAt = time + 2000
+    room.claimHost().then(() => notice('You are the host now.')).catch(() => {}).finally(() => { claiming = false })
+  }
+  const data = match?.state, game = data?.game, result = data?.result
+  if (game && data.loaded) {
+    if (result) {
+      const player = game.roster[uid]
+      // The host sees its own result before the server confirms its time, so wait for that.
+      if (player && matchId !== savedResult && !finalizing) pendingScore = { id: matchId, room: code, ...player, at: result.at, points: result.points[uid] || 0, won: result.winner === uid }
+    } else {
+      const countdown = time < game.starts
+      const live = connected && time >= game.starts + 150 && time < game.ends && Boolean(current?.presence[uid])
+      if (!countdown && liveMatch !== matchId) { liveMatch = matchId; sound('start') }
+      const timer = $('[data-match-clock]')
+      if (timer) {
+        const label = countdown ? `Starting in ${seconds(game.starts - time)}…` : time < game.ends ? clock(game.ends - time) : 'Adding up the scores…'
+        if (timer.textContent !== label) timer.textContent = label
+        timer.classList.toggle('countdown', countdown)
+        mounted?.({ ...data, now: time, live })
+      }
+      const needsReveal = ['draw', 'impostor'].includes(game.type)
+      if (connected && time >= game.ends + 250 && needsReveal) match.reveal()
+      const racers = game.type === 'keyboard' ? games.keyboard.finishers(game, data.actions) : []
+      const raceOver = racers.length && time >= Math.min(game.ends, Math.max(game.starts + 4250, racers[0].at + 5500))
+      if (connected && current?.host === uid && current.presence[uid] && !finalizing && time >= retryAt && (time >= game.ends + 250 || raceOver) && (!needsReveal || data.reveal)) {
+        finalizing = true
+        const active = match
+        active.finish(current.scores).catch(error => { if (match === active) { retryAt = now() + 3000; report(error) } }).finally(() => { if (match === active) finalizing = false })
+      }
+    }
+  }
+  if (pendingScore && connected && !recording && time > scoreRetry) {
+    const event = pendingScore
+    recording = true
+    saveScore(uid, event).then(() => { savedResult = event.id; if (pendingScore?.id === event.id) pendingScore = undefined })
+      .catch(error => { scoreRetry = now() + 5000; report(error) }).finally(() => { recording = false })
+  }
+}
+
+// ---------- Clock ----------
+let slow = 0
+function tick() {
+  const time = now()
+  tickMatch(time)
+  if (time - slow < 1000 && time > slow) return
+  slow = time
+  const today = hours()
+  if (session && !admin && !entering && !today.open && Date.now() - lastInput > IDLE_MS) {
+    const midMatch = page === 'room' && match?.state.game && !match.state.result && time < match.state.game.ends + 10_000
+    if (!midMatch && !pendingScore) void goHome('You were idle after working hours, so your character went home. Come back any time.')
+  }
+  if (user && connected && loaded.has('world') && loaded.has('players')) {
+    for (const [id, record] of Object.entries(world)) {
+      const mark = `${id}:${record.in}`
+      if (!present(record, players[id], time, config) && !swept.has(mark) && !(id === uid && session)) { swept.add(mark); write(`world/${id}`, null).catch(() => {}) }
+    }
+  }
+  if (lastHours !== today.open) { lastHours = today.open; pushPeople() }
+  if (page === 'home' || page === 'auth' || page === 'people' || page === 'admin') render()
+  info(); chrome(); pushPeople()
+}
+
+// ---------- Sign-in ----------
+function forget() {
+  stops.forEach(stop => stop())
+  stops = []; loaded = new Set()
+  session?.stop(); session = undefined
+  void closeRoom()
+  players = {}; world = {}; wallet = null; stats = null; wallets = null; uid = undefined; admin = false; pendingScore = undefined
+}
+async function signedIn(next) {
+  forget()
+  user = next
+  if (!user) { page = 'auth'; return show('auth') }
+  uid = user.uid
+  admin = user.email === ADMIN_EMAIL
+  show('loading')
+  if (admin) await ensureAdmin(uid)
+  if (user !== next) return
+  const follow = (path, name, apply) => stops.push(watch(path, value => {
+    apply(value)
+    loaded.add(name)
+    if (!loaded.has('players') || !loaded.has('world') || !loaded.has('wallet')) return
+    if (!me()) {
+      if (page === 'loading' && name !== 'players') return
+      notice('This character no longer exists. Ask the admin, or register again.', 'error')
+      return void accounts.signOut()
+    }
+    if (page === 'loading') show('home')
+    else render()
+    info(); pushPeople()
+  }, error => { if (user === next) report(error) }))
+  follow('players', 'players', value => { players = value || {} })
+  // Everything below needs a player profile, so wait for it.
+  const wait = setInterval(() => {
+    if (user !== next) return clearInterval(wait)
+    if (!loaded.has('players')) return
+    clearInterval(wait)
+    if (!me()) { notice('This character no longer exists. Ask the admin, or register again.', 'error'); return void accounts.signOut() }
+    follow('world', 'world', value => { world = value || {} })
+    follow(`wallets/${uid}`, 'wallet', value => { wallet = value })
+    follow('stats', 'stats', value => { stats = value })
+    if (admin) follow('wallets', 'wallets', value => { wallets = value })
+  }, 30)
+}
+
+// ---------- Input ----------
+const arm = action => { armed = action; clearTimeout(armTimer); armTimer = setTimeout(() => { armed = undefined; if (page === 'admin') render() }, 5000); render() }
+const actions = {
+  mode: value => { authMode = value; render() },
+  enter, close: () => { if (page === 'exit') view.go({ floor: 0, x: 24, y: 21, dir: 3 }, true).catch(report); back() },
+  use: () => view?.act(),
+  lift: async value => { const floor = Number(value); show('office'); if (floor !== view.me.floor) { await view.go({ floor, ...landing.lift, dir: 0 }); pushPeople() } },
+  'clock-out': () => goHome(),
+  eat: async id => { await eat(uid, id, wallet, admin); sound('join'); notice(`${menu[id].icon} ${menu[id].name}. Enjoy!`); if (session) show('office') },
+  slot: value => { slot = value; render() },
+  buy: async id => { await buy(uid, id, wallet, admin); await wear(uid, { ...defaultLook, ...me().look, [allItems[id].slot]: id }); sound('win') },
+  wear: async id => { await wear(uid, { ...defaultLook, ...me().look, [allItems[id].slot]: id }) },
+  board: value => { daily = value === 'daily'; render() },
+  again: () => playSolo(soloGame.id),
+  logout: async () => { const leaving = session; session = undefined; await closeRoom(); await leaving?.leave().catch(() => {}); await accounts.signOut() },
+  leave: async () => { show('office'); await closeRoom() },
+  copy: async () => { const url = new URL(location.href); url.searchParams.set('room', code); try { await navigator.clipboard.writeText(url.href); notice('Invite link copied.') } catch { notice(url.href) } },
+  ready: () => room.ready(!room.state.members[uid].ready),
+  start: () => startMatch(code, room.state.game, room.state, now()),
+  dismiss: () => dismissMatch(code, uid, room.state.members),
+  pick: value => { picked = value; armed = undefined; render() },
+  'send-home': async () => { await write(`world/${picked}`, null); notice(`${players[picked].name} was sent home.`) },
+  reset: async () => {
+    if (armed !== 'reset') return arm('reset')
+    armed = undefined
+    const { name, key } = players[picked]
+    await resetPassword(picked)
+    picked = Object.keys(players).find(id => players[id].key === key)
+    notice(`${name} can now log in with the default password.`); render()
+  },
+  delete: async () => {
+    if (armed !== 'delete') return arm('delete')
+    armed = undefined
+    const player = players[picked]
+    await deletePlayer(picked, player)
+    picked = undefined
+    notice(`${player.name} was deleted.`); render()
+  },
+}
+const needsConnection = new Set(['ready', 'start', 'dismiss', 'eat', 'buy', 'wear', 'reset', 'delete', 'send-home'])
+app.addEventListener('click', async event => {
+  const button = event.target.closest('button')
+  if (!button || button.dataset.dir) return
+  unlockSound()
+  const { go, action, value } = button.dataset
+  if (action !== 'use' && (go || action)) sound()
+  try {
+    if (go) { if (!me()) return; if (page === 'room' && room) return notice('Leave the table first.'); return go === 'main' || page === go ? back() : show(go) }
+    if (!actions[action]) return
+    if (needsConnection.has(action) && !connected) throw new Error('No connection. Try again in a moment.')
+    if (button.dataset.busy) return
+    button.dataset.busy = '1'
+    try { await actions[action](value) } finally { delete button.dataset.busy }
+  } catch (error) { report(error) }
+})
+app.addEventListener('change', event => { if (event.target.id === 'mute') { setMuted(event.target.checked); unlockSound() } })
+app.addEventListener('input', event => { if (event.target.id === 'search') { query = event.target.value; render() } })
+const forms = {
+  'login-form': data => login(data.get('player-name'), data.get('password')),
+  'register-form': data => { if (data.get('password') !== data.get('confirm')) throw new Error('The two passwords do not match.'); return register(data.get('player-name'), data.get('password')) },
+  'password-form': async (data, form) => { await changePassword(uid, data.get('old'), data.get('new')); form.reset(); notice('Password changed.') },
+  'grant-form': async (data, form) => { const amount = Number(data.get('amount')); await grant(picked, wallets?.[picked], amount); form.reset(); notice(`${amount} points for ${players[picked].name}.`) },
+  'hours-form': async data => {
+    const next = { openHour: Number(data.get('openHour')), closeHour: Number(data.get('closeHour')) }
+    if (next.closeHour <= next.openHour) throw new Error('Closing time must be later than opening time.')
+    await write('config', next); notice('Office hours saved.')
+  },
+}
+app.addEventListener('submit', async event => {
+  const form = event.target
+  if (!forms[form.id]) return
+  event.preventDefault()
+  if (form.dataset.busy) return
+  form.dataset.busy = '1'
+  const button = $('button:not([type])', form), error = $('[data-error]', form)
+  if (button) button.disabled = true
+  if (error) error.textContent = ''
+  try {
+    if (!connected) throw new Error('No connection. Check the internet and try again.')
+    await forms[form.id](new FormData(form), form)
+  } catch (cause) { if (error && !/permission.denied/i.test(cause.code || '')) error.textContent = cause.message; else report(cause) }
+  finally { delete form.dataset.busy; if (button) button.disabled = false }
+})
+addEventListener('keydown', event => { if (event.key === 'Escape' && session && overlays.includes(page) && page !== 'room') actions.close() })
+for (const type of ['keydown', 'pointerdown']) addEventListener(type, () => { lastInput = Date.now(); if (session) chrome() }, { capture: true, passive: true })
+for (const button of $$('#pad button')) {
+  const press = on => event => { event.preventDefault(); if (on) button.setPointerCapture(event.pointerId); view?.press(Number(button.dataset.dir), on) }
+  button.addEventListener('pointerdown', press(true))
+  for (const type of ['pointerup', 'pointercancel']) button.addEventListener(type, press(false))
+  button.addEventListener('contextmenu', event => event.preventDefault())
+}
+
+render(); chrome()
+watch('.info/serverTimeOffset', value => { offset = value || 0 }, report)
+watch('.info/connected', value => { connected = Boolean(value); info() }, report)
+watch('config', value => { config = value; render() }, () => {})
+accounts.onUser(next => signedIn(next).catch(report))
+setInterval(tick, 200)
