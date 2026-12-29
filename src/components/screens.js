@@ -1,4 +1,4 @@
-import { DEFAULT_PASSWORD, MAX_STACK, menu, SOLO_MAX, shops, wardrobe, WELCOME_POINTS } from '../data/catalog.js'
+import { DEFAULT_PASSWORD, defaultLook, MAX_STACK, menu, SOLO_MAX, shops, wardrobe, WELCOME_POINTS } from '../data/catalog.js'
 import { owns } from '../systems/economy.js'
 import { games } from '../systems/games.js'
 import { hourLabel, officeTime, statusOf } from '../systems/hours.js'
@@ -56,7 +56,7 @@ export function wardrobeScreen(me, draft, slot, wallet, cash, admin) {
     <div><div class="tabs wrap">${Object.entries(wardrobe).map(([id, { title }]) => `<button data-action="slot" data-value="${id}" aria-pressed="${id === slot}">${title}</button>`).join('')}</div>
       <div class="rack">${Object.entries(items).filter(([, item]) => admin || !item.adminOnly).map(([id, { name, price, color }]) => {
     const mine = owns(id, wallet, admin), on = me.look[slot] === id
-    return `<button data-action="${mine ? 'wear' : 'buy'}" data-value="${id}" aria-pressed="${on}" ${!mine && cash < price ? 'disabled' : ''}>${slot === 'skin' || slot === 'tint' ? `<i class="swatch" style="--swatch:${color}"></i>` : `<img src="${portrait({ ...me.look, [slot]: id }, true)}" alt="">`}<b>${name}</b><small>${on ? 'Wearing' : mine ? 'Wear' : `Buy · ${price} pts`}</small></button>`
+    return `<button data-action="${mine ? 'wear' : 'buy'}" data-value="${id}" aria-pressed="${on}" ${!mine && cash < price ? 'disabled' : ''}>${slot === 'skin' || slot === 'tint' ? `<i class="swatch" style="--swatch:${color}"></i>` : `<img src="${portrait({ ...defaultLook, skin: me.look.skin, hair: me.look.hair, tint: me.look.tint, [slot]: id }, true)}" alt="">`}<b>${name}</b><small>${on ? 'Wearing' : mine ? 'Wear' : `Buy · ${price} pts`}</small></button>`
   }).join('')}</div></div></div></section>`
 }
 const order = { green: 0, red: 1, yellow: 2, off: 3 }
