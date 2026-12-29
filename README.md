@@ -43,7 +43,15 @@ In the game, log in with the name `admin`.
 2. In **Settings → Secrets and variables → Actions → Variables**, add `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_DATABASE_URL`, `VITE_FIREBASE_PROJECT_ID` and `VITE_FIREBASE_APP_ID`. These are public settings, not passwords.
 3. In **Settings → Pages**, choose **GitHub Actions** as the source, then run the workflow or push to `main`.
 
-To use the same Firebase project on your computer, copy `.env.example` to `.env.local` and fill in the same five values.
+To use the same Firebase project on your computer, create a file named `.env.local` in the project folder with these five lines, using the same values as above:
+
+```
+VITE_FIREBASE_API_KEY=...
+VITE_FIREBASE_AUTH_DOMAIN=...
+VITE_FIREBASE_DATABASE_URL=...
+VITE_FIREBASE_PROJECT_ID=...
+VITE_FIREBASE_APP_ID=...
+```
 
 ## Admin
 
