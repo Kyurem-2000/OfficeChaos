@@ -27,6 +27,7 @@ test('every machine, counter, stair and exit can be walked to', () => {
     for (const { x, y, type } of map.triggers) assert.ok(seen.has(`${x},${y}`), `floor ${floor}: ${type} ${x},${y}`)
     assert.ok(seen.has(`${landing.stairs.x},${landing.stairs.y}`))
   })
+  assert.equal(floors[0].spots.filter(spot => spot.type === 'game').length, 4)
   assert.equal(floors[1].spots.filter(spot => spot.type === 'game').length, 4)
   assert.equal(floors[2].spots.filter(spot => spot.type === 'game').length, 3)
 })

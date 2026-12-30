@@ -90,7 +90,7 @@ function office(level, games) {
   for (const x of [17, 32]) { map.put('plant', x, 19); map.put('plant', x, 27) }
   return map
 }
-function ground() {
+function ground(games) {
   const map = blank(24)
   map.fill(1, 2, 48, 21, 'm')
   map.fill(23, 2, 4, 21, 'r')
@@ -128,8 +128,15 @@ function ground() {
   map.label('UNIFORM SHOP', 43, 5.95, '#f6a3e2')
   // Lounge
   map.hang('window', 38, 14); map.hang('window', 41, 14); map.hang('window', 44, 14)
-  map.put('rug', 38, 17, 7, 4, { flat: true, accent: '#8f7fd6' })
-  map.put('sofa', 38, 17, 3, 1); map.put('sofa', 42, 17, 3, 1); map.put('table', 40, 19, 2, 2, { v: 1 })
+  map.put('rug', 28, 16, 7, 4, { flat: true, accent: '#8f7fd6' })
+  map.put('sofa', 28, 16, 3, 1); map.put('sofa', 32, 16, 3, 1); map.put('table', 30, 18, 2, 2, { v: 1 })
+  // Card and board games
+  for (const [i, [x, y]] of [[37, 17], [42, 17], [37, 20], [42, 20]].entries()) {
+    const { id, title, accent } = games[i]
+    map.put('cardtable', x, y, 3, 1, { icon: id, accent, spot: { type: 'game', game: id, prompt: `Play ${title}` } })
+    for (const side of [-1, 3]) map.put('stool', x + side, y, 1, 1, { flat: true })
+    map.label(title.toUpperCase(), x + 1.5, y - 1.35, accent)
+  }
   map.put('plant', 47, 15); map.put('plant', 47, 21); map.put('plant', 36, 21); map.put('vending', 46, 15, 1, 1, { spot: { type: 'machine', machine: 'vending', prompt: 'Use The Vending Machine' } })
   map.put('planter', 30, 12); map.put('planter', 31, 12); map.put('planter', 32, 12)
   map.put('plant', 22, 21); map.put('plant', 27, 21)
@@ -137,12 +144,13 @@ function ground() {
   return map
 }
 export const cabinets = {
+  0: [{ id: 'uno', title: 'UNO', accent: '#ff83c7' }, { id: 'blackjack', title: 'Blackjack', accent: '#d7ff65' }, { id: 'monopoly', title: 'Monopoly', accent: '#ffb479' }, { id: 'deal', title: 'Monopoly Deal', accent: '#79dcff' }],
   1: [{ id: 'keyboard', title: 'Keyboard Racing', accent: '#d7ff65' }, { id: 'trivia', title: 'Brain Battle', accent: '#ff83c7' }, { id: 'territory', title: 'Territory Wars', accent: '#ffb479' }, { id: 'toss', title: 'Paper Toss', accent: '#79dcff' }],
   2: [{ id: 'draw', title: 'Draw & Betray', accent: '#79dcff' }, { id: 'impostor', title: 'Office Impostor', accent: '#c4a0ff' }, { id: 'memory', title: 'Memory Files', accent: '#7be0b0' }],
 }
-export const floors = [ground(), office(1, cabinets[1]), office(2, cabinets[2])]
+export const floors = [ground(cabinets[0]), office(1, cabinets[1]), office(2, cabinets[2])]
 export const floorNames = ['Ground Floor', 'Level 1', 'Level 2']
-export const placeNames = ['Lobby, cafe and shop', 'Labs 1A–1D and pantry', 'Labs 2A–2D and pantry']
+export const placeNames = ['Lobby, cafe, shop and card games', 'Labs 1A–1D and pantry', 'Labs 2A–2D and pantry']
 
 // Every player has their own desk: fill one seat per lab before starting on the next row.
 export function deskFor(index = 0) {

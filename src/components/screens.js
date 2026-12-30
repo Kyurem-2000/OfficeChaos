@@ -68,7 +68,7 @@ export function peopleScreen(players, records, uid) {
 }
 export const helpScreen = (hours, desk) => `<section class="panel narrow"><h1>Welcome To The Office</h1><ul class="instructions">
   <li><b>Walk</b> with the arrow keys or W A S D. On a phone, use the pad.</li><li><b>Use Things</b> with E or Space: machines, counters, the lift.</li>
-  <li><b>Play</b> in the pantry on Level 1 and Level 2. Everyone who uses the same machine joins the same table.</li><li><b>Spend Points</b> at the cafe, the machines and the uniform shop on the ground floor.</li>
+  <li><b>Play</b> card and board games in the lounge on the ground floor, and arcade games in the pantries on Level 1 and Level 2. Everyone who uses the same table or machine plays together.</li><li><b>Spend Points</b> at the cafe, the machines and the uniform shop on the ground floor.</li>
   <li><b>Your Desk</b> is in Lab ${desk.lab}. If you close the game without going home, your character works there until ${hourLabel(hours.closeHour)}. After that, offline characters go home.</li><li><b>Go Home</b> through the front doors on the ground floor. You can play at any hour. After ${hourLabel(hours.closeHour)}, 2 minutes without input sends you home.</li></ul></section>`
 export const chatScreen = admin => `<section class="panel wide-panel chat-panel"><div class="panel-head"><h1>Chat</h1><span class="caption">Everyone can read this. Newest at the bottom.</span>${admin ? '<button class="button quiet" data-action="clear-chat">Clear Chat</button>' : ''}</div>
   <div class="chat-log" data-chat-list role="log" aria-live="polite"></div>
@@ -80,16 +80,16 @@ export const settingsScreen = (muted, mustChange) => `<section class="panel narr
 
 export function lobby(state, uid, players, places) {
   const { host, members, presence, scores, game } = state
-  const { title, icon, color, description, minimum } = games[game]
+  const { title, icon, color, description, minimum, maximum = 8 } = games[game]
   const eligible = Object.entries(members).filter(([id, player]) => presence[id] && (id === host || player.ready)).length
   const mine = uid === host
   const rows = Object.entries(members).filter(([id]) => presence[id]).sort(([a], [b]) => Number(b === host) - Number(a === host))
   const missing = minimum - eligible
   return `<section class="panel wide-panel"><div class="panel-head"><div class="game-title ${color}"><span class="game-icon">${icon}</span><div><h1>${title}</h1><p class="muted">${description}</p></div></div>
       <div class="actions"><button class="button secondary" data-action="copy">Copy Invite Link</button><button class="button quiet" data-action="leave">Leave Table</button></div></div>
-    <div data-live><p class="caption">${rows.length} at this table · up to 8 play per match</p>
+    <div data-live><p class="caption">${rows.length} at this table · ${minimum} to ${maximum} play per match</p>
       <div class="players">${rows.map(([id, player]) => `<div class="player">${face(players[id])}<div><b>${nick(player)}${id === uid ? ' <small>(you)</small>' : ''}</b><div class="caption">${id === host ? 'Host' : player.ready ? 'Ready' : 'Not Ready'}</div></div><span class="pill">${scores[id] || 0} pts</span></div>`).join('')}</div>
-      ${mine ? `<p class="notice">${missing > 0 ? `Needs ${missing} more ready ${missing === 1 ? 'player' : 'players'}. Coworkers join by using this machine${places ? ` on ${places}` : ''}.` : 'Everyone is set. Start when you like.'}</p>` : '<p class="notice">The host starts the match when players are ready.</p>'}</div>
+      ${mine ? `<p class="notice">${missing > 0 ? `Needs ${missing} more ready ${missing === 1 ? 'player' : 'players'}. Coworkers join by using the same table or machine${places ? ` on ${places}` : ''}.` : 'Everyone is set. Start when you like.'}</p>` : '<p class="notice">The host starts the match when players are ready.</p>'}</div>
     ${mine ? `<button class="button primary wide" data-action="start" ${missing > 0 || !presence[uid] ? 'disabled' : ''}>Start ${title}</button>`
     : `<button class="button primary wide" data-action="ready" ${presence[uid] ? '' : 'disabled'}>${members[uid]?.ready ? 'Mark Not Ready' : 'I’m Ready'}</button>`}</section>`
 }

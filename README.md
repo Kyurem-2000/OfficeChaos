@@ -6,7 +6,7 @@ A pixel office you walk around in, meet coworkers and play mini-games together. 
 
 | Floor | What is there |
 | --- | --- |
-| Ground floor | Front doors (go home), cafe, uniform shop, reception |
+| Ground floor | Front doors (go home), cafe, uniform shop, reception, lounge with UNO, Blackjack, Monopoly and Monopoly Deal |
 | Level 1 | Labs 1A to 1D, pantry with Keyboard Racing, Brain Battle, Territory Wars and Paper Toss (solo) |
 | Level 2 | Labs 2A to 2D, pantry with Draw & Betray, Office Impostor and Memory Files (solo) |
 
@@ -15,6 +15,20 @@ The lift and the stairs beside it connect all floors. Walk with the arrow keys o
 - **Hours:** anyone can enter and play at any time. Working hours are 7 AM to 6 PM Singapore time, every day. Outside them, idle and offline characters are cleared and active players stay. The admin can change the hours.
 - **Status:** green is online, red is gaming, yellow is idle (2 minutes without input) or working (offline). During working hours, a player who closes the game without going home sits at their own lab desk. After hours, they are cleared.
 - **Points:** everyone starts with 50. Matches pay their score. Solo games pay up to 25 a round and 200 a day. Points buy food and clothes; spending does not lower the leaderboard.
+
+## The games
+
+| Game | Players | Longest match |
+| --- | --- | --- |
+| UNO | 2 to 8 | 12 minutes |
+| Blackjack (against the dealer, table chips only) | 2 to 7 | 12 minutes |
+| Monopoly | 2 to 8 | 40 minutes |
+| Monopoly Deal | 2 to 5 | 25 minutes |
+| Keyboard Racing, Brain Battle, Territory Wars, Draw & Betray | 2 to 8 | 32 to 45 seconds |
+| Office Impostor | 4 to 8 | 55 seconds |
+| Paper Toss, Memory Files | 1 | no limit |
+
+Card and board games end as soon as someone wins, or when the clock runs out and the best position wins. Each turn has a timer. After two missed turns in a row, the game plays quickly for that player and they earn no points, unless they come back and make a move.
 
 ## Try it now, without Firebase
 
@@ -68,13 +82,13 @@ The **Admin** button appears when you log in as `admin`. You can find players, g
 
 ## Tests
 
-`npm test` checks scoring, working hours and that every machine, desk and door can be reached. `npm run test:multiplayer` plays the game in several browsers. Start `npx firebase-tools emulators:start --only auth,database --project demo-office-chaos` first and set `VITE_USE_EMULATORS=true`.
+`npm test` checks scoring, the card and board game rules (including thousands of random moves), working hours and that every machine, desk and door can be reached. `npm run test:multiplayer` plays the game in several browsers. Start `npx firebase-tools emulators:start --only auth,database --project demo-office-chaos` first and set `VITE_USE_EMULATORS=true`. `node scripts/tables.mjs` plays the card and board games the same way.
 
 ## Security and limits
 
 - Passwords are stored and checked by Firebase Authentication, never in the game's database.
 - The database rules enforce unique names, prices, balances, admin rights and who may change what.
 - Scores come from players' browsers. A technical player could cheat at the mini-games, automate typing or claim solo points up to the daily limit. Stopping that needs a paid game server.
-- In multiplayer games the host's browser submits the results. Trivia answers are readable by a player who inspects the traffic.
+- In multiplayer games the host's browser submits the results. Trivia answers, and the hidden cards and dice in the card and board games, are readable by a player who inspects the traffic.
 - The free plan allows 100 people connected at once and has a monthly download limit.
 - Old game tables stay in the database under `rooms`. You can delete that branch in the Firebase console when nobody is playing.

@@ -146,7 +146,7 @@ function renderRoom() {
   const current = room?.state
   if (!current?.loaded || !current.members[uid]) { if (rendered !== 'connecting') markup('<section class="panel narrow"><h1>Taking a seat…</h1><button class="button quiet" data-action="leave">Leave Table</button></section>', 'connecting'); return }
   if (!current.active) {
-    const token = `lobby:${current.host}`, floor = cabinets[1].some(({ id }) => id === current.game) ? floorNames[1] : floorNames[2]
+    const token = `lobby:${current.host}`, floor = floorNames[Object.values(cabinets).findIndex(list => list.some(({ id }) => id === current.game))]
     const html = lobby(current, uid, players, floor)
     if (rendered !== token) return markup(html, token)
     const template = document.createElement('template')
@@ -170,7 +170,7 @@ function renderRoom() {
   if (rendered === token) return
   markup(`<section class="match-head"><div><p class="eyebrow">${games[data.game.type].title.toUpperCase()}</p><div class="match-clock" data-match-clock role="status"></div></div><button class="button quiet" data-action="leave">Leave Table</button></section><section class="panel game-stage"><div data-gamebody></div></section>`, token)
   const body = $('[data-gamebody]')
-  if (data.game.roster[uid]) mounted = games[data.game.type].mount(body, { game: data.game, uid, send: match.send, report })
+  if (data.game.roster[uid]) mounted = games[data.game.type].mount(body, { game: data.game, uid, send: match.send, move: match.move, report, chime: () => sound('join') })
   else { body.innerHTML = '<h2>Match In Progress</h2><p>You can join the next one from the table.</p>'; mounted = undefined }
   screen.focus()
 }
@@ -361,7 +361,9 @@ function tickMatch(time) {
       if (connected && time >= game.ends + 250 && needsReveal) match.reveal()
       const racers = game.type === 'keyboard' ? games.keyboard.finishers(game, data.actions) : []
       const raceOver = racers.length && time >= Math.min(game.ends, Math.max(game.starts + 4250, racers[0].at + 5500))
-      if (connected && current?.host === uid && current.presence[uid] && !finalizing && time >= retryAt && (time >= game.ends + 250 || raceOver) && (!needsReveal || data.reveal)) {
+      const finishedAt = games[game.type].finishedAt?.(game, data.moves)
+      const tableOver = finishedAt && time >= Math.max(finishedAt + 5000, game.starts + 10_250)
+      if (connected && current?.host === uid && current.presence[uid] && !finalizing && time >= retryAt && (time >= game.ends + 250 || raceOver || tableOver) && (!needsReveal || data.reveal)) {
         finalizing = true
         const active = match
         active.finish(current.scores).catch(error => { if (match === active) { retryAt = now() + 3000; report(error) } }).finally(() => { if (match === active) finalizing = false })

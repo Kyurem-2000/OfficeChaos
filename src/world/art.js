@@ -72,6 +72,10 @@ const icons = {
   keyboard: p => { p(0, 2, 12, 7, '#ffffff'); for (let y = 0; y < 2; y++) for (let x = 0; x < 5; x++) p(1 + x * 2, 3 + y * 2, 1, 1, ink); p(3, 7, 6, 1, ink) },
   trivia: p => { p(6, 0, 4, 1, '#ffe07a'); p(5, 1, 4, 2, '#ffe07a'); p(4, 3, 3, 2, '#ffe07a'); p(4, 5, 5, 1, '#ffe07a'); p(5, 6, 3, 2, '#ffe07a'); p(4, 8, 2, 2, '#ffe07a') },
   territory: p => { for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) p(x * 3, 1 + y * 3, 2, 2, ['#d7ff65', '#ff83c7', '#79dcff'][(x * y + x) % 3]) },
+  uno: p => { p(1, 0, 6, 9, '#ffffff'); p(2, 1, 4, 7, '#e2443f'); p(5, 1, 6, 9, '#ffffff'); p(6, 2, 4, 7, '#3f5fd0'); p(7, 4, 2, 3, '#ffffff') },
+  blackjack: p => { p(1, 0, 6, 9, '#ffffff'); p(3, 2, 2, 3, '#e2443f'); p(6, 1, 6, 9, '#ffffff'); p(8, 3, 2, 3, ink); p(7, 4, 4, 2, ink); p(8, 7, 2, 1, ink) },
+  monopoly: p => { p(0, 0, 12, 10, '#d8f0dc'); for (const [x, color] of [[0, '#8b5a3c'], [3, '#8fd3f4'], [6, '#e667b0'], [9, '#f39a3d']]) { p(x, 0, 2, 2, color); p(x, 8, 2, 2, color) } p(3, 4, 6, 2, '#e2443f') },
+  deal: p => { p(0, 1, 5, 8, '#ffffff'); p(0, 1, 5, 2, '#3aa655'); p(4, 0, 5, 9, '#ffffff'); p(4, 0, 5, 3, '#f4d83a'); p(8, 1, 4, 8, '#ffffff'); p(8, 1, 4, 2, '#3f5fd0') },
   toss: p => { p(7, 0, 4, 3, '#ffffff'); p(2, 4, 7, 1, '#ffffff'); p(3, 5, 5, 5, '#9aa3c9'); p(4, 5, 1, 5, '#ffffff') },
   draw: p => { p(8, 0, 3, 3, '#ff83c7'); p(5, 3, 3, 2, '#ffe07a'); p(3, 5, 3, 2, '#ffe07a'); p(1, 7, 2, 2, '#ffffff'); p(0, 9, 12, 1, '#79dcff') },
   impostor: p => { p(3, 1, 7, 8, '#c4a0ff'); p(5, 3, 5, 3, '#ffffff'); p(7, 4, 2, 1, ink); p(3, 9, 2, 1, '#c4a0ff'); p(8, 9, 2, 1, '#c4a0ff') },
@@ -84,7 +88,7 @@ const npcs = {
 // Returns a picture whose bottom edge sits on the bottom edge of the furniture's tiles.
 export function paintObject(item) {
   const { art, w, h, accent = '#79dcff', v = 0, variant = 0, icon, look } = item
-  const rise = { desk: 14, plant: 14, shelf: 18, rack: 18, fridge: 16, vending: 18, cooler: 12, arcade: 28, counter: 10, cafe: 6, reception: 7, clothes: 10, mannequin: 12, npc: 8, sofa: 7, till: 7, table: 3, pingpong: 3, meeting: 3, planter: 7 }[art] || 0
+  const rise = { desk: 14, plant: 14, shelf: 18, rack: 18, fridge: 16, vending: 18, cooler: 12, arcade: 28, counter: 10, cafe: 6, reception: 7, clothes: 10, mannequin: 12, npc: 8, sofa: 7, till: 7, table: 3, cardtable: 6, pingpong: 3, meeting: 3, planter: 7 }[art] || 0
   const W = w * TILE, H = h * TILE + rise
   const canvas = sheet(W, H), p = brush(canvas)
   const box = (x, y, bw, bh, color, top = 0) => { p(x, y, bw, bh, ink); p(x + 1, y + 1, bw - 2, bh - 2, color); if (top) p(x + 1, y + 1, bw - 2, top, shade(color, .3)) }
@@ -124,6 +128,7 @@ export function paintObject(item) {
     p(3, 28, 26, 7, ink); p(4, 28, 24, 6, '#6d62a3'); p(8, 28, 2, 4, '#ffffff'); p(7, 26, 4, 3, '#ff5d7c'); p(17, 30, 2, 2, '#d7ff65'); p(21, 30, 2, 2, '#79dcff'); p(24, 31, 2, 2, '#ffe07a')
     p(11, 37, 10, 5, '#2b2644'); p(13, 39, 1, 2, '#ffe07a'); p(17, 39, 1, 2, '#ffe07a')
   } else if (art === 'table') { shadow(4, 24); p(4, 0, 24, 2, ink); p(1, 3, 30, 20, ink); p(3, 1, 26, 25, ink); p(3, 4, 26, 17, '#f6ead2'); p(5, 2, 22, 21, '#f6ead2'); p(5, 2, 22, 3, '#ffffff'); p(4, 23, 24, 2, '#c9a877'); p(13, 27, 6, 6, ink); p(14, 26, 4, 6, '#a87846'); if (v % 3 === 0) { box(8, 8, 6, 6, '#ff9cc7'); box(18, 11, 8, 5, '#ffffff'); p(20, 12, 4, 2, '#e0825a') } else if (v % 3 === 1) { box(12, 5, 8, 8, '#79c6f0'); p(13, 2, 6, 5, '#5fae5c'); p(14, 1, 2, 2, '#ff83c7') } else { box(7, 9, 9, 6, '#ffe07a'); box(20, 7, 5, 6, '#ffffff') }
+  } else if (art === 'cardtable') { shadow(3, W - 6); p(3, 14, 4, 7, ink); p(W - 7, 14, 4, 7, ink); box(0, 0, W, 17, '#8a5a38', 2); box(3, 2, W - 6, 13, '#2f7d5b'); p(4, 3, W - 8, 1, accent); icons[icon]?.(brush(canvas, 18, 3)); p(7, 6, 4, 5, '#ffffff'); p(8, 7, 2, 3, accent); p(37, 6, 4, 5, '#ffffff'); p(38, 7, 2, 3, accent)
   } else if (art === 'stool') { p(3, 5, 10, 8, ink); p(4, 4, 8, 8, '#e0825a'); p(4, 4, 8, 3, '#f5a47f')
   } else if (art === 'pingpong') { shadow(3, W - 6); box(0, 0, W, 27, '#2f8f7a', 0); p(2, 2, W - 4, 1, '#ffffff'); p(2, 24, W - 4, 1, '#ffffff'); p(2, 2, 1, 23, '#ffffff'); p(W - 3, 2, 1, 23, '#ffffff'); p(2, 13, W - 4, 1, '#ffffff'); p(31, 0, 2, 28, '#efeefa'); p(5, 27, 3, 6, ink); p(W - 8, 27, 3, 6, ink); p(14, 7, 5, 5, '#e0566f'); p(48, 17, 5, 5, '#3f5aa8'); p(38, 9, 2, 2, '#ffffff')
   } else if (art === 'planter') { shadow(); box(0, 12, 16, 11, '#a87846', 2); p(0, 4, 16, 9, ink); p(1, 5, 14, 7, '#4d9e5b'); for (const x of [2, 7, 11]) { p(x, 4, 3, 4, '#83cf78') } p(5, 7, 2, 2, '#ff9cc7')

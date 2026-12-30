@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import { ADMIN_EMAIL, ADMIN_KEY, allItems, CLOSE_HOUR, fridgeIds, menu, OPEN_HOUR, PLAY_MS, PLAY_POINTS, SOLO_DAILY_CAP, SOLO_GAP_MS, SOLO_MAX, UTC_OFFSET_HOURS, wardrobe, WELCOME_POINTS } from '../src/data/catalog.js'
+import { games } from '../src/systems/games.js'
 
 // Rebuild database.rules.json with: node scripts/build-rules.mjs
 const signedIn = 'auth != null'
@@ -68,26 +69,29 @@ const actionFields = {
   tile: val(`newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 48 && $slot.matches(/^(c[0-9]{1,2}|boost)$/)`),
   '$other': val(false),
 }
-const durations = { keyboard: 45000, trivia: 36000, impostor: 55000, draw: 45000, territory: 32000 }
+const tables = Object.keys(games).filter(id => games[id].turns).join('|') // Turn-based games, which use a list of moves.
+const limits = Object.entries(games).map(([id, { minimum, maximum = 8 }]) => `(newData.parent().child('type').val() === '${id}' && newData.val() >= ${minimum} && newData.val() <= ${maximum})`).join(' || ')
 const gameShape = only(['type','roster','count','starts','ends'], {
   type: val(`newData.isString() && newData.val() === ${room}.child('game').val()`),
   starts: val('newData.isNumber() && newData.val() >= now + 1000 && newData.val() <= now + 10000'),
-  ends: val(or(...Object.entries(durations).map(([mode, duration]) => and(
+  ends: val(or(...Object.entries(games).map(([mode, { duration }]) => and(
     `newData.parent().child('type').val() === '${mode}'`,
     `newData.val() === newData.parent().child('starts').val() + ${duration}`,
   )))),
-  count: val(`newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= (newData.parent().child('type').val() === 'impostor' ? 4 : 2) && newData.val() <= 8`),
+  count: val(`newData.isNumber() && newData.val() % 1 === 0 && (${limits})`),
   roster: { '$player': { ...profile, '.validate': and(
     profile['.validate'], `${room}.child('members').child($player).exists()`, `${room}.child('presence').child($player).exists()`,
     or(`$player === ${uid}`, `${room}.child('members').child($player).child('ready').val() === true`),
     `newData.child('name').val() === ${room}.child('members').child($player).child('name').val()`,
   ) } },
   prompt: text(160),
+  seed: number(0, 2 ** 31),
   drawer: val(`newData.isString() && newData.parent().child('roster').child(newData.val()).exists()`),
   ...Object.fromEntries([0,1,2].flatMap(i => [[`q${i}`, text(160)], [`a${i}`, number(0,3)], ...[0,1,2,3].map(j => [`o${i}${j}`, text(100)])])),
 })
 gameShape['.validate'] = and(gameShape['.validate'],
   `(${field('type')} !== 'keyboard' || ${exists('prompt')})`,
+  `(!${field('type')}.matches(/^(${tables})$/) || ${exists('seed')})`,
   `(${field('type')} !== 'draw' || ${exists('drawer')})`,
   `(${field('type')} !== 'trivia' || newData.hasChildren(['q0','q1','q2','a0','a1','a2','o00','o01','o02','o03','o10','o11','o12','o13','o20','o21','o22','o23']))`)
 const resultShape = only(['points','winner','at'], {
@@ -96,7 +100,8 @@ const resultShape = only(['points','winner','at'], {
   at: val('newData.val() === now'),
   reveal: val(`newData.isString() && newData.val() === ${room}.child('secrets').child($id).child('reveal').val()`),
 })
-const afterRound = or(`now >= ${ends}`, and(`${type} === 'keyboard'`, `now >= ${starts} + 4000`, `newData.parent().child('actions').child(newData.child('winner').val()).child('finish').exists()`))
+const afterRound = or(`now >= ${ends}`, and(`${type} === 'keyboard'`, `now >= ${starts} + 4000`, `newData.parent().child('actions').child(newData.child('winner').val()).child('finish').exists()`),
+  and(`${type}.matches(/^(${tables})$/)`, `now >= ${starts} + 10000`, `${match}.child('moves').exists()`))
 const statsRoom = `root.child('rooms').child(${field('room')})`
 const statsMatch = `${statsRoom}.child('matches').child(${field('last')})`
 const points = `${statsMatch}.child('result').child('points').child($player).val()`
@@ -145,7 +150,7 @@ const wearable = slot => {
 }
 const today = `((now + ${UTC_OFFSET_HOURS * hour} - ${clock}) / ${24 * hour})`
 const soloGain = `(newData.child('total').val() - ${num('data', 'total')})`
-const gameIds = Object.keys(durations).join('|')
+const gameIds = Object.keys(games).join('|')
 
 // Hourly reward: one claim per hour, counted exactly. The first claim is allowed at any time.
 const playShape = only(['hours', 'at'], { hours: number(0, 1_000_000), at: typed('Number') })
@@ -274,6 +279,13 @@ const rules = {
               '$slot': write(and(auth, `$player === ${uid}`, `${active}.child('id').val() === $id`, `${game}.child('roster').child(${uid}).exists()`,
                 `!${match}.child('result').exists()`, 'newData.exists()', `${at} === now`, during(starts, ends), action), actionFields),
             },
+          }),
+          // Turn-based games: numbered moves, each written once and only after the one before it.
+          moves: read(and(auth, member), {
+            '$move': write(and(auth, `${active}.child('id').val() === $id`, `${type}.matches(/^(${tables})$/)`, `${game}.child('roster').child(${uid}).exists()`,
+              `!${match}.child('result').exists()`, '!data.exists()', 'newData.exists()', during(starts, ends), `$move === 'm' + (1000 + ${field('n')})`,
+              or(`${field('n')} === 0`, `data.parent().child('m' + (999 + ${field('n')})).exists()`)),
+            only(['by', 'n', 'text', 'at'], { by: val(`newData.val() === ${uid}`), n: number(0, 8999), text: text(200), at: val('newData.val() === now') })),
           }),
           result: read(and(auth, member), write(and(auth, member, host, '!data.exists()', 'newData.exists()', `${active}.child('id').val() === $id`, afterRound), resultShape)),
           '$other': val(false),
