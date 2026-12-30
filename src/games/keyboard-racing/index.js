@@ -24,6 +24,13 @@ export function finishers(game, actions) {
 export function score(game, actions) {
   return Object.fromEntries(finishers(game, actions).map(({ id }, index) => [id, Math.max(20, 100 - index * 20)]))
 }
+export function bot({ game, actions, id, now, luck }) {
+  if (actions[id]?.finish) return
+  const length = Math.floor((now - game.starts) / 1000 * (2.3 + luck('speed') * 1.7))
+  if (length >= game.prompt.length) return { slot: 'finish', text: game.prompt }
+  if (length > (actions[id]?.progress?.text.length || 0) + 2) return { slot: 'progress', text: game.prompt.slice(0, length) }
+}
+export const over = (game, actions, uid, now) => actions[uid]?.finish && now > actions[uid].finish.at + 1500
 export function mount(root, api) {
   const { game, uid, send, report } = api
   root.innerHTML = `

@@ -6,11 +6,12 @@ A pixel office you walk around in, meet coworkers and play mini-games together. 
 
 | Floor | What is there |
 | --- | --- |
-| Ground floor | Front doors (go home), cafe, uniform shop, reception, lounge with UNO, Blackjack, Monopoly and Monopoly Deal |
-| Level 1 | Labs 1A to 1D, pantry with Keyboard Racing, Brain Battle, Territory Wars and Paper Toss (solo) |
-| Level 2 | Labs 2A to 2D, pantry with Draw & Betray, Office Impostor and Memory Files (solo) |
+| Ground floor | Front doors (go home), reception, leaderboard, cafe, 7E Mini Mart, uniform shop |
+| Level 1 | Labs 1A to 1D, pantry with Keyboard Racing, Brain Battle, Territory Wars and Paper Toss |
+| Level 2 | Labs 2A to 2D, pantry with Draw & Betray, Office Impostor and Memory Files |
+| Level 3 | Game lounge: Blackjack casino table, UNO, Monopoly and Monopoly Deal |
 
-The lift and the stairs beside it connect all floors. Walk with the arrow keys or WASD and use things with E or Space. Phones get an on-screen pad.
+The lift and the stairs beside it connect all floors. Walk with the arrow keys or WASD and use things with E or Space. Phones get an on-screen pad; slide your thumb to change direction.
 
 - **Hours:** anyone can enter and play at any time. Working hours are 7 AM to 6 PM Singapore time, every day. Outside them, idle and offline characters are cleared and active players stay. The admin can change the hours.
 - **Status:** green is online, red is gaming, yellow is idle (2 minutes without input) or working (offline). During working hours, a player who closes the game without going home sits at their own lab desk. After hours, they are cleared.
@@ -18,17 +19,20 @@ The lift and the stairs beside it connect all floors. Walk with the arrow keys o
 
 ## The games
 
-| Game | Players | Longest match |
-| --- | --- | --- |
-| UNO | 2 to 8 | 12 minutes |
-| Blackjack (against the dealer, table chips only) | 2 to 7 | 12 minutes |
-| Monopoly | 2 to 8 | 40 minutes |
-| Monopoly Deal | 2 to 5 | 25 minutes |
-| Keyboard Racing, Brain Battle, Territory Wars, Draw & Betray | 2 to 8 | 32 to 45 seconds |
-| Office Impostor | 4 to 8 | 55 seconds |
-| Paper Toss, Memory Files | 1 | no limit |
+| Game | Alone | With coworkers | Longest match with coworkers |
+| --- | --- | --- | --- |
+| Blackjack (table chips only) | Against the dealer, with 0 or 2 CPU players | 2 to 7 | 12 minutes |
+| UNO | 1 to 3 CPU players | 2 to 8 | 12 minutes |
+| Monopoly | 1 to 3 CPU players | 2 to 8 | 40 minutes |
+| Monopoly Deal | 1 to 3 CPU players | 2 to 5 | 25 minutes |
+| Keyboard Racing, Brain Battle, Territory Wars | 1 to 3 CPU players | 2 to 8 | 32 to 45 seconds |
+| Draw & Betray | No | 2 to 8 | 45 seconds |
+| Office Impostor | No | 4 to 8 | 55 seconds |
+| Paper Toss, Memory Files | Yes | No | no limit |
 
-Card and board games end as soon as someone wins, or when the clock runs out and the best position wins. Each turn has a timer. After two missed turns in a row, the game plays quickly for that player and they earn no points, unless they come back and make a move.
+Solo matches start at once and run on the player's own device. They pay up to 25 points a round and 200 a day, and don't count for the leaderboard. Solo card and board games have no timer and are saved in the browser, so you can leave and continue later.
+
+With coworkers, card and board games end as soon as someone wins, or when the clock runs out and the best position wins. Each turn has a timer. After two missed turns in a row, the game plays quickly for that player and they earn no points, unless they come back and make a move.
 
 ## Try it now, without Firebase
 
@@ -82,7 +86,7 @@ The **Admin** button appears when you log in as `admin`. You can find players, g
 
 ## Tests
 
-`npm test` checks scoring, the card and board game rules (including thousands of random moves), working hours and that every machine, desk and door can be reached. `npm run test:multiplayer` plays the game in several browsers. Start `npx firebase-tools emulators:start --only auth,database --project demo-office-chaos` first and set `VITE_USE_EMULATORS=true`. `node scripts/tables.mjs` plays the card and board games the same way.
+`npm test` checks scoring, the card and board game rules (including thousands of random moves), working hours and that every machine, desk and door can be reached. `npm run test:multiplayer` plays the game in several browsers. Start `npx firebase-tools emulators:start --only auth,database --project demo-office-chaos` first and set `VITE_USE_EMULATORS=true`. `node scripts/tables.mjs` plays the card and board games the same way, and `node scripts/phone.mjs` checks phone screens, the touch pad and every solo game.
 
 ## Security and limits
 

@@ -9,7 +9,7 @@ const keys = { ArrowDown: 0, KeyS: 0, ArrowLeft: 1, KeyA: 1, ArrowRight: 2, KeyD
 const feet = ({ x, y }) => [x * TILE + 8, y * TILE + 15]
 
 // One Phaser scene that shows a floor at a time. It knows nothing about the database.
-export function createWorld(parent, { onStep, onSpot, onTrigger, onInteract }) {
+export function createWorld(parent, { onStep, onSpot, onTrigger, onInteract, insets }) {
   const me = { floor: 0, x: 0, y: 0, dir: 0 }
   const people = new Map()
   let scene, list = [], uid, frozen = true, moving = false, fast = false, spot, shown = -1, layer = [], travelling = false
@@ -23,7 +23,7 @@ export function createWorld(parent, { onStep, onSpot, onTrigger, onInteract }) {
     if (!scene || shown < 0) return
     const { width, height } = scene.scale, camera = scene.cameras.main, map = floors[shown], zoom = zoomFor(width, height)
     camera.setZoom(zoom)
-    const viewW = width / zoom, viewH = height / zoom, mapW = map.w * TILE, mapH = map.h * TILE, top = 74 / zoom, bottom = 60 / zoom
+    const viewW = width / zoom, viewH = height / zoom, mapW = map.w * TILE, mapH = map.h * TILE, covered = insets(), top = covered.top / zoom, bottom = covered.bottom / zoom
     const padX = Math.max(0, (viewW - mapW) / 2), padY = Math.max(0, (viewH - mapH - top - bottom) / 2)
     camera.setBounds(-padX, -padY - top, mapW + padX * 2, mapH + padY * 2 + top + bottom)
     for (const person of people.values()) person.text.setResolution(zoom)
@@ -42,7 +42,7 @@ export function createWorld(parent, { onStep, onSpot, onTrigger, onInteract }) {
     const map = floors[level]
     layer = [scene.add.image(0, 0, texture(`floor:${level}`, () => paintFloor(level))).setOrigin(0).setDepth(0)]
     for (const item of map.objects) {
-      const id = `art:${JSON.stringify([item.art, item.w, item.h, item.accent, item.v, item.variant, item.icon, item.look])}`
+      const id = `art:${JSON.stringify([item.art, item.w, item.h, item.accent, item.v, item.variant, item.look])}`
       texture(id, () => paintObject(item).canvas)
       layer.push(scene.add.image(item.x * TILE, (item.y + item.h) * TILE, id).setOrigin(0, 1).setDepth(item.flat ? (item.art === 'rug' ? 1 : 2) : (item.y + item.h) * TILE))
     }
@@ -213,7 +213,7 @@ export function createWorld(parent, { onStep, onSpot, onTrigger, onInteract }) {
     },
     freeze(value) { if (frozen === value) return; frozen = value; clear(); look() },
     fast(value) { fast = value },
-    press, act,
+    press, act, fit,
     destroy() {
       removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', clear)
       game.destroy(true)

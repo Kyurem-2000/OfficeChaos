@@ -1,6 +1,6 @@
 import { brush, sheet } from '../world/characters.js'
 
-// The office from the street: three floors by day, dark after working hours.
+// The office from the street: four floors by day, dark after working hours.
 export function building(open) {
   const canvas = sheet(200, 150), p = brush(canvas), ink = '#262138'
   const sky = open ? ['#7cc4f2', '#9ad5f5', '#c0e7f7', '#e6f4f1'] : ['#15152f', '#1d1c3f', '#2a2650', '#3b3163']
@@ -15,8 +15,8 @@ export function building(open) {
   p(60, 4, 80, 11, ink); p(61, 5, 78, 9, '#3a2b5e')
   for (let i = 0; i < 12; i++) p(66 + i * 6, 8, 4, 3, i < 6 ? '#d7ff65' : '#ff9cc7')
   const lit = ['#fff2b8', '#ffe07a', '#bfe9fb', '#d7ff65']
-  for (const y of [28, 62]) {
-    p(40, y + 26, 120, 4, '#a99fcb')
+  for (const y of [22, 46, 70]) {
+    p(40, y + 21, 120, 3, '#a99fcb')
     for (let i = 0; i < 6; i++) {
       const x = 46 + i * 19
       p(x, y, 14, 20, ink); p(x + 1, y + 1, 12, 18, open ? lit[(i * 3 + y) % 4] : (i * 5 + y) % 7 === 0 ? '#7d6a9e' : '#2c2950')

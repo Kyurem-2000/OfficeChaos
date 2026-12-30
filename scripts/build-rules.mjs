@@ -202,7 +202,7 @@ const building = {
     '$uid': write(or(admin, player,
       and(auth, 'data.exists()', '!newData.exists()', stale)),
     only(['floor', 'x', 'y', 'dir', 'status', 'live', 'in', 'sid'], {
-      floor: number(0, 2), x: number(0, 60), y: number(0, 40), dir: number(0, 3), status: number(0, 2), live: typed('Boolean'),
+      floor: number(0, 3), x: number(0, 60), y: number(0, 40), dir: number(0, 3), status: number(0, 2), live: typed('Boolean'),
       in: val('newData.isNumber() && (newData.val() === data.val() || newData.val() === now)'), left: val('newData.val() === now'), sid: text(24),
     })),
   }),

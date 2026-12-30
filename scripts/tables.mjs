@@ -81,8 +81,9 @@ async function trade(...pages) {
 // One player closes the game and the other does nothing: the turn timer has to keep things moving.
 async function abandon(host, guest) {
   await guest.context().close()
-  const before = await log(host)
-  await host.waitForFunction(text => document.querySelector('.table-log').innerText !== text, before, { timeout: 35_000 })
+  // Passing after a drawn card adds nothing to the log, so watch whose turn it is as well.
+  const look = () => document.querySelector('[data-turn]').innerText + document.querySelector('.table-log').innerText, before = await host.evaluate(look)
+  await host.waitForFunction(text => document.querySelector('[data-turn]').innerText + document.querySelector('.table-log').innerText !== text, before, { timeout: 35_000 })
   console.log('ok  UNO: the turn timer moves the game on after a player leaves')
 }
 // What a player could try from the browser console. Every one of these must be refused.

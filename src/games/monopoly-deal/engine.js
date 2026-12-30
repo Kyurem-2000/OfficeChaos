@@ -193,7 +193,32 @@ export function options(state, id, card, swap) {
   if (type !== 'property' && value) add(`Bank It As $${value}M`, `bank ${card}`)
   return list
 }
+// CPU player: scores every legal play and picks the best one.
+function bot(state, id) {
+  if (state.pending) {
+    const refuse = holdsNo(state, id)
+    if (state.pending.from === id) { const item = state.pending.items.find(other => other.stage === 'source'); return `${refuse && item.kind === 'breaker' ? 'no' : 'ok'} ${seat(state, item.id)}` }
+    const item = state.pending.items.find(other => other.id === id && other.stage === 'target')
+    if (refuse && (item.kind === 'breaker' || item.owed >= 5 || ['sly', 'forced'].includes(item.kind) && inColor(state, id, state.props[id].find(({ card }) => card === item.card)?.color).length > 1)) return 'no'
+    return item.kind === 'pay' ? `pay ${suggest(state, id, item.owed).join(',')}` : 'ok'
+  }
+  const progress = (color, more) => Math.min(1, (inColor(state, id, color).length + more) / sets[color].rent.length)
+  const rate = move => {
+    const [action, text, a, b, extra] = move.split(' '), { kind, colors, any, value } = cards[whole(text)]
+    if (action === 'put') return isFull(state, id, a) ? 12 : (progress(a, 1) === 1 ? 90 : 50 + progress(a, 1) * 20) - (any && !inColor(state, id, a).length ? 45 : 0)
+    if (action === 'rent') return rentOf(state, id, a) * 2 ** whole(extra) >= 3 ? 40 + rentOf(state, id, a) * 3 : 8
+    if (action === 'bank') return kind === 'no' || kind === 'breaker' ? 0 : kind || colors ? 9 : sum(state.bank[id]) < 6 ? 55 : 25 + value
+    if (kind === 'sly') { const color = state.props[state.ids[whole(a)]].find(({ card }) => card === whole(b)).color; return progress(color, 1) === 1 ? 95 : 48 }
+    return { breaker: 100, go: 65, debt: 58, birthday: 52, house: 57, hotel: 57 }[kind] || 0
+  }
+  if (state.plays < PLAYS) {
+    const best = state.hands[id].flatMap(card => options(state, id, card)).map(({ move }) => ({ move, score: rate(move) })).sort((a, b) => b.score - a.score)[0]
+    if (best && best.score > 7) return best.move
+  }
+  return `end ${cheapest(state, id).filter(card => !no(card)).slice(0, toDrop(state, id)).join(',') || '-'}`
+}
 export const engine = {
+  bot,
   init(ids, names, pick) {
     const empty = () => Object.fromEntries(ids.map(id => [id, []]))
     // Six or more players need a second deck in the real game, so tables stop at five.

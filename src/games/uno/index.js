@@ -87,6 +87,24 @@ export const engine = {
     if (!state.drawn) draw(state, id)
     if (state.drawn && current(state) === id) { if (away) { play(state, id, state.drawn, best(), at); state.open = null } else step(state) }
   },
+  // CPU player: keep wilds for later, and hit the next player when they are close to winning.
+  bot(state, id) {
+    const hand = state.hands[id], count = color => hand.filter(card => card[0] === color).length
+    const color = Object.keys(colors).sort((a, b) => count(b) - count(a))[0]
+    if (state.drawn) return `play ${state.drawn}${wild(state.drawn) ? ` ${color}` : ''}`
+    const next = state.ids[(state.turn + state.dir + state.ids.length) % state.ids.length], danger = state.hands[next].length <= 2
+    const value = card => wild(card) ? (danger && card === 'wf' ? 90 : 0) : count(card[0]) + (/\d/.test(card[1]) ? 0 : danger ? 60 : 3)
+    const card = hand.filter(item => fits(state, item)).sort((a, b) => value(b) - value(a))[0]
+    return card ? `play ${card}${wild(card) ? ` ${color}` : ''}` : 'draw'
+  },
+  // What CPU players do out of turn: call UNO (now and then they forget), and catch you if you forget.
+  aside(state, cpus, at) {
+    if (!state.open) return
+    const { id, at: since } = state.open, forgets = since % 4 === 0
+    if (!cpus.includes(id)) return at > since + 4000 ? { id: cpus[0], text: 'catch' } : 'wait'
+    if (forgets) return at > since + 5000 ? undefined : 'wait'
+    return at > since + 900 ? { id, text: 'uno' } : 'wait'
+  },
   values: state => Object.fromEntries(state.ids.map(id => [id, state.winner === id ? 1 : -state.hands[id].reduce((sum, card) => sum + worth(card), 0)])),
 }
 

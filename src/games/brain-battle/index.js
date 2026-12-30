@@ -38,6 +38,11 @@ export function score(game, actions, now = game.ends) {
   }
   return points
 }
+export function bot({ game, actions, id, now, luck }) {
+  const i = Math.floor((now - game.starts) / interval), slot = `q${i}`, right = game[`a${i}`]
+  if (i >= rounds || actions[id]?.[slot] || now < game.starts + i * interval + 3500 + luck(`wait${i}`) * 6000) return
+  return { slot, choice: luck(`knows${i}`) < .6 ? right : (right + 1 + Math.floor(luck(`guess${i}`) * 3)) % 4 }
+}
 export function mount(root, { game, uid, send, report }) {
   root.innerHTML = '<p class="eyebrow" data-question-label></p><h2 data-question></h2><div class="answers"></div><p class="caption" data-answer-status></p><div class="lanes" data-trivia-scores></div>'
   let shown = -1

@@ -197,7 +197,36 @@ function raise(state, id) {
   }
   note(state, `${state.names[id]} sells and mortgages to pay $${amount}`)
 }
+// What a property is worth to a player: more when it completes their color, or keeps someone else from theirs.
+function appeal(state, square, id) {
+  const group = groups[board[square].color], mine = group.filter(other => other !== square && state.owner[other] === id).length
+  return board[square].price * (state.mortgaged[square] ? .6 : 1) * (mine === group.length - 1 ? 2 : 1 + mine * .15)
+}
+// CPU player. Returns the next move as text.
+function bot(state, id, chance = Math.random) {
+  const cash = state.cash[id], total = (squares, who) => squares.reduce((sum, square) => sum + appeal(state, square, who), 0)
+  if (state.trade) { const { give, get, giveCash, getCash } = state.trade; return total(give, id) + giveCash >= (total(get, id) + getCash) * 1.1 && cash - getCash >= 50 ? 'accept' : 'decline' }
+  if (state.debts.length) return 'raise'
+  if (state.phase === 'auction') {
+    const { square, bid } = state.auction, limit = Math.min(cash - 80, appeal(state, square, id) * (.65 + (square * 7 + state.ids.indexOf(id) * 3) % 5 / 10))
+    return bid + BID_STEP <= limit ? `bid ${bid + (bid + 40 <= limit ? 40 : BID_STEP)}` : 'pass'
+  }
+  const square = state.pos[id]
+  if (state.phase === 'buy') return cash >= board[square].price + (appeal(state, square, id) >= board[square].price * 2 ? 0 : 80) ? 'buy' : 'skip'
+  if (state.phase === 'roll') return state.jail[id] && (state.free[id] || cash > 400 && Object.keys(state.owner).length < 22) ? 'bail' : 'roll'
+  const mine = owned(state, id), site = mine.filter(item => canBuild(state, item) && cash - board[item].build >= 180).sort((a, b) => houses(state, a) - houses(state, b) || board[b].price - board[a].price)[0]
+  if (site !== undefined) return `build ${site}`
+  const redeem = mine.find(item => state.mortgaged[item] && cash - redeemCost(item) >= 400)
+  if (redeem !== undefined) return `redeem ${redeem}`
+  // Now and then, offer cash for the one property missing from a color.
+  if (!state.offers && chance() < .3) for (const group of Object.values(groups)) {
+    const missing = group.filter(item => state.owner[item] !== id), [want] = missing, price = Math.round(board[want ?? 1].price * .17) * 10
+    if (missing.length === 1 && state.owner[want] && canTrade(state, want) && cash - price >= 100) return `offer ${state.ids.indexOf(state.owner[want])} - ${want} ${price} 0`
+  }
+  return 'end'
+}
 export const engine = {
+  bot,
   init: (ids, names, pick) => ({
     ids, names, pick, log: [], turn: 0, phase: 'roll', dice: null, doubles: 0, again: false, offers: 0, card: null, trade: null, auction: null, debts: [], out: [], over: false,
     owner: {}, houses: {}, mortgaged: {}, cash: Object.fromEntries(ids.map(id => [id, START])), ...Object.fromEntries(['pos', 'jail', 'free'].map(key => [key, Object.fromEntries(ids.map(id => [id, 0]))])),

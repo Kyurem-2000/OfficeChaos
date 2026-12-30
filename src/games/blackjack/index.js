@@ -97,6 +97,15 @@ export const engine = {
     advance(state)
   },
   auto(state, id, away, at) { engine.apply(state, id, state.phase === 'bet' ? ['bet', String(MIN)] : state.phase === 'show' ? ['next'] : total(hand(state).cards).sum < 12 ? ['hit'] : ['stand'], at) },
+  // CPU player: sensible bets and close to basic strategy.
+  bot(state, id) {
+    if (state.phase === 'bet') return `bet ${Math.max(MIN, Math.min(200, Math.floor(state.chips[id] / 80) * 10))}`
+    if (state.phase === 'show') return 'next'
+    const { sum, soft } = total(hand(state).cards), dealer = value(state.dealer[0]), first = rank(hand(state).cards[0])
+    if (canSplit(state, id) && ['A', '8'].includes(first)) return 'split'
+    if (canDouble(state, id) && !soft && (sum === 11 || sum === 10 && dealer < 10)) return 'double'
+    return soft ? (sum < 18 ? 'hit' : 'stand') : sum < 12 || sum < 17 && dealer > 6 ? 'hit' : 'stand'
+  },
   values: state => state.chips,
 }
 

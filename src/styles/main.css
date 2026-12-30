@@ -81,6 +81,7 @@ main{flex:1;padding:1.5rem 0 3rem}
 .topbar nav{display:flex;gap:.15rem;margin-left:auto}
 .topbar nav[hidden],.chips-bar[hidden],[hidden]{display:none!important}
 .topbar button{background:none;border:0;color:var(--ink);padding:.5rem .65rem;border-radius:.35rem;font-weight:650;font-size:.92rem;min-height:40px}
+.topbar nav button{display:inline-flex;align-items:center;justify-content:center;gap:.4rem}.topbar nav svg{width:1.15rem;height:1.15rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .topbar button:hover{background:#ffffff18}
 .topbar nav button[aria-pressed=true]{background:var(--lime);color:#182009}
 .topbar .brand{font:900 1rem var(--mono);padding-left:0;color:var(--lime);white-space:nowrap}.brand span{color:var(--pink)}
@@ -122,7 +123,7 @@ hr{border:0;border-top:1px solid var(--line);margin:1.4rem 0}
 .lift-buttons{display:grid;gap:.5rem}
 .lift-buttons button{display:flex;gap:1rem;align-items:center;text-align:left;background:#292944;border:1px solid #615b81;border-radius:.5rem;color:var(--ink);padding:.6rem .8rem}
 .lift-buttons button:hover{border-color:var(--lime)}
-.lift-buttons b{display:grid;place-items:center;width:2.6rem;height:2.6rem;border-radius:50%;background:#111226;font:900 1.2rem var(--mono);color:var(--lime);border:2px solid #615b81}
+.lift-buttons b{flex:none;display:grid;place-items:center;width:2.6rem;height:2.6rem;border-radius:50%;background:#111226;font:900 1.2rem var(--mono);color:var(--lime);border:2px solid #615b81}
 .lift-buttons [aria-current] b{background:var(--lime);color:#182009}
 .lift-buttons small{display:block}
 .menu,.rack{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.6rem}
@@ -154,7 +155,11 @@ tr[aria-selected=true]{background:#303553}tbody tr:hover{background:#262843}
 /* Inside the building */
 #world{position:fixed;inset:0;visibility:hidden}#world canvas{display:block}
 #closer,#pad,#use{display:none}
-body.office{overflow:hidden}
+body.office{overflow:hidden;overscroll-behavior:none}
+button,.topbar,#pad{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.office,.office *{-webkit-touch-callout:none}
+.office :not(input,textarea,.chat-log,.chat-log *){-webkit-user-select:none;user-select:none}
+#world{touch-action:none}
 .office #world{visibility:visible}
 .office .shell{width:auto;min-height:0;margin:0;position:fixed;inset:0;pointer-events:none;z-index:2}
 .office .topbar{pointer-events:auto;padding:.45rem 1rem;background:#111224ea}
@@ -166,16 +171,21 @@ body.office{overflow:hidden}
 kbd{font:900 .95rem var(--mono);background:var(--lime);color:#182009;border-radius:.25rem;padding:.1rem .45rem;margin-right:.45rem}
 #connection{position:fixed;z-index:5;left:1rem;bottom:1rem;margin:0;font-weight:700;color:var(--pink)}
 @media(hover:none) and (pointer:coarse),(max-width:650px){
-  .office:not(.panel-open) #pad{display:block;position:fixed;z-index:2;left:1rem;bottom:1.2rem;width:156px;height:156px}
-  #pad button{position:absolute;width:54px;height:54px;border-radius:.7rem;background:#111224c9;border:2px solid #8d85b5;color:var(--ink);font-size:1.1rem;touch-action:none;user-select:none;-webkit-user-select:none}
-  #pad button:active{background:var(--lime);color:#182009}
+  .office:not(.panel-open) #pad{display:block;position:fixed;z-index:2;left:1rem;bottom:calc(1.2rem + env(safe-area-inset-bottom));width:156px;height:156px;touch-action:none}
+  #pad button{position:absolute;width:54px;height:54px;border-radius:.7rem;background:#111224c9;border:2px solid #8d85b5;color:var(--ink);font-size:1.1rem;pointer-events:none}
+  #pad button.held{background:var(--lime);color:#182009}
   #pad [data-dir="3"]{left:51px;top:0}#pad [data-dir="0"]{left:51px;bottom:0}#pad [data-dir="1"]{left:0;top:51px}#pad [data-dir="2"]{right:0;top:51px}
-  .office:not(.panel-open) #use{display:block;position:fixed;z-index:2;right:1.4rem;bottom:3.6rem;width:74px;height:74px;border-radius:50%;background:#111224c9;border:2px solid #8d85b5;color:var(--muted);font:900 1.5rem var(--mono);touch-action:manipulation}
+  .office:not(.panel-open) #use{display:block;position:fixed;z-index:2;right:1.4rem;bottom:calc(3.6rem + env(safe-area-inset-bottom));width:74px;height:74px;border-radius:50%;background:#111224c9;border:2px solid #8d85b5;color:var(--muted);font:900 1.5rem var(--mono);touch-action:manipulation}
   #use.ready{background:var(--lime)!important;color:#182009!important}
-  #prompt{bottom:12.2rem}kbd{display:none}
+  #prompt{bottom:calc(12.2rem + env(safe-area-inset-bottom))}kbd{display:none}
 }
 @media(max-width:860px){.hero{grid-template-columns:1fr}.admin-grid{grid-template-columns:1fr}.home>div:first-child{order:2}.hero-copy [data-building]{display:none}}
-@media(max-width:650px){.shell{width:calc(100% - 28px)}.office .topbar{padding:.35rem .6rem}.topbar{gap:.2rem .5rem}.topbar nav{margin:0;width:100%;overflow-x:auto;order:3}.topbar nav button{font-size:.85rem;padding:.4rem .5rem;white-space:nowrap}.chips-bar{margin-left:auto;gap:.2rem}.chips-bar span{font-size:.72rem;padding:.3rem .4rem}.topbar .brand{font-size:.85rem}.panel-open #closer{top:6rem;right:.8rem}.wardrobe{grid-template-columns:1fr}.panel-open main{padding:1rem .6rem 3rem}}
+@media(max-width:650px),(hover:none) and (pointer:coarse) and (max-height:500px){.shell{width:calc(100% - 28px)}.topbar{flex-wrap:nowrap;gap:.35rem}.topbar nav{gap:.3rem}.topbar nav button{width:42px;height:42px;padding:0;font-size:1.2rem;line-height:1}.topbar nav svg{width:1.4rem;height:1.4rem}.topbar nav span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.chips-bar{gap:.25rem}#clock{display:none}.chips-bar span{font-size:.72rem;padding:.3rem .4rem}.topbar .brand{font-size:.85rem}.panel-open #closer{top:calc(3.7rem + env(safe-area-inset-top));right:.8rem}
+  /* In the building the bar is only small floating buttons, so the map shows through. */
+  .office .topbar{padding:calc(.4rem + env(safe-area-inset-top)) .6rem .4rem;background:none;pointer-events:none}.office .topbar .brand{display:none}.office .topbar nav button{pointer-events:auto;background:#111224d9;border:1px solid #57517a}.office .topbar nav button[aria-pressed=true]{background:var(--lime)}.office .chips-bar span{background:#111224d9}.panel-open .topbar{background:#111224f5}body:not(.office) #place{display:none}
+  .panel-open .panel-head{padding-right:2.8rem}
+  .toasts{bottom:auto;top:calc(3.7rem + env(safe-area-inset-top));right:.6rem;width:calc(100% - 1.2rem)}.toast{padding:.45rem .7rem;font-size:.92rem}.panel-open .toasts{top:auto;bottom:.6rem}
+  .wardrobe{grid-template-columns:1fr}.panel-open main{padding:1rem .6rem 3rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .hero-copy .building{max-width:460px}.home .standing{background:#3a3b60;border-radius:.6rem;padding:.6rem 1.4rem;height:140px}
 .players+.notice{margin:.8rem 0 0}
@@ -251,3 +261,8 @@ kbd{font:900 .95rem var(--mono);background:var(--lime);color:#182009;border-radi
 .deal-card.money{background:#d5ecc9}.deal-card.money b{font-size:1.6rem;margin-top:1.2rem}.deal-card.action{background:#cfdcf6}.deal-card.rent{background:#f3dfc6}
 .deal-card:not(:disabled):hover,.deal-card[aria-pressed=true]{transform:translateY(-5px)}.deal-card:disabled{opacity:.72}
 @media(prefers-reduced-motion:reduce){.uno-card,.deal-card{transition:none}}
+
+/* Choosing how to play */
+.play-panel h2{font-size:1.2rem;margin:1.3rem 0 .2rem}.play-panel .caption{margin-bottom:.6rem}.play-panel .wide{margin-top:0}.play-panel .wide+.choices{margin-top:.55rem}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.55rem}
+.lift-buttons button{padding:.45rem .8rem}

@@ -58,7 +58,7 @@ export const defaultLook = { skin: 'sk2', hair: 'ha1', tint: 'ti1', dress: 'dn',
 
 export const MAX_STACK = 5 // Items you can carry at once. A sixth replaces the oldest.
 export const MEAL_MS = 5 * 60_000 // How long each item stays with you. Drinks with `fast` speed you up while they last.
-export const shops = { cafe: 'Cafe', coffee: 'Coffee Machine', water: 'Water Dispenser', vending: 'Vending Machine', fridge: 'Fridge', microwave: 'Microwave' }
+export const shops = { cafe: 'Cafe', coffee: 'Coffee Machine', water: 'Water Dispenser', vending: 'Vending Machine', fridge: 'Fridge', microwave: 'Microwave', mart: '7E Mini Mart' }
 export const FRIDGE_PICKS = 3 // Free snacks in the fridge each day, picked at random.
 const SHOW = 'Show it off for 5 minutes', FAST = 'Walk faster for 5 minutes', REFRESH = 'Feel refreshed for 5 minutes'
 const dish = (name, price, icon, machine, extra = {}) => item(name, price, { icon, machine, note: SHOW, ...extra })
@@ -84,6 +84,12 @@ export const menu = {
   // Microwave: heat something up
   noodlecup: dish('Instant Noodles', 6, '🍜', 'microwave'), popcorn: dish('Popcorn', 6, '🍿', 'microwave'), hotpocket: dish('Hot Pocket', 8, '🥟', 'microwave'),
   maccheese: dish('Mac And Cheese', 8, '🧀', 'microwave'), dumplings: dish('Frozen Dumplings', 10, '🥟', 'microwave'),
+  // 7E Mini Mart: snacks, cookies and drinks that the cafe and the machines don't have
+  mt1: drink('7E Coffee', 9, '☕', 'mart'), mt2: drink('7E Iced Latte', 12, '🧋', 'mart'), mt3: drink('Slurpee', 8, '🍧', 'mart'), mt4: drink('100Plus', 7, '🥤', 'mart'),
+  mt5: drink('Energy Drink', 14, '🔋', 'mart'), mt6: dish('Yakult', 5, '🥛', 'mart', { verb: 'drinks' }), mt7: dish('Soy Milk', 6, '🥛', 'mart', { verb: 'drinks' }), mt8: dish('Orange Juice', 8, '🧃', 'mart', { verb: 'drinks' }),
+  mt9: dish('Oreo', 7, '🍪', 'mart'), mt10: dish('Butter Cookies', 9, '🍪', 'mart'), mt11: dish('Pocky', 8, '🥢', 'mart'), mt12: dish('Mamee Monster', 5, '🍘', 'mart'),
+  mt13: dish('Twisties', 6, '🧀', 'mart'), mt14: dish('Seaweed Snack', 6, '🌿', 'mart'), mt15: dish('Gummy Bears', 7, '🍬', 'mart'), mt16: dish('Donut', 8, '🍩', 'mart'),
+  mt17: dish('Hot Dog Bun', 12, '🌭', 'mart'), mt18: dish('Cup Corn', 9, '🌽', 'mart'), mt19: dish('Oden Cup', 14, '🍢', 'mart'), mt20: dish('Ice Cream Cone', 7, '🍦', 'mart'),
   // Fridge: a random few of these are free each day
   fr1: item('Egg Tart', 0, { icon: '🥧', machine: 'fridge', note: 'Free today' }), fr2: item('Curry Puff', 0, { icon: '🥟', machine: 'fridge', note: 'Free today' }),
   fr3: item('Kuih Lapis', 0, { icon: '🍰', machine: 'fridge', note: 'Free today' }), fr4: item('Pandan Cake', 0, { icon: '🍰', machine: 'fridge', note: 'Free today' }),
@@ -91,5 +97,5 @@ export const menu = {
   fr7: item('Yogurt Cup', 0, { icon: '🥛', machine: 'fridge', note: 'Free today' }), fr8: item('Sandwich', 0, { icon: '🥪', machine: 'fridge', note: 'Free today' }),
 }
 export const fridgeIds = Object.keys(menu).filter(id => menu[id].machine === 'fridge')
-export const verbFor = id => menu[id].machine === 'coffee' || menu[id].machine === 'water' || menu[id].fast || ['cola', 'pepsi', 'sprite'].includes(id) ? 'drinks' : 'eats'
+export const verbFor = id => menu[id].verb || (menu[id].machine === 'coffee' || menu[id].machine === 'water' || menu[id].fast || ['cola', 'pepsi', 'sprite'].includes(id) ? 'drinks' : 'eats')
 export const allItems = Object.fromEntries(Object.entries(wardrobe).flatMap(([slot, { items }]) => Object.entries(items).map(([id, value]) => [id, { ...value, slot }])))

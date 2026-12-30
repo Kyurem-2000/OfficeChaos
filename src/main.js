@@ -1,4 +1,4 @@
-import { adminDetail, adminRows, adminScreen, authScreen, boardScreen, cafeScreen, chatLines, chatScreen, confetti, exitScreen, helpScreen, homeScreen, liftScreen, lobby, peopleScreen, resultsScreen, settingsScreen, soloResult, wardrobeScreen } from './components/screens.js'
+import { adminDetail, adminRows, adminScreen, authScreen, boardScreen, cafeScreen, chatLines, chatScreen, confetti, exitScreen, helpScreen, homeScreen, liftScreen, lobby, matchStage, peopleScreen, playScreen, resultsScreen, settingsScreen, soloMatchResult, soloResult, wardrobeScreen } from './components/screens.js'
 import { building } from './components/building.js'
 import { ADMIN_EMAIL, allItems, defaultLook, FRIDGE_PICKS, fridgeIds, MAX_STACK, MEAL_MS, menu, PLAY_MS, PLAY_POINTS, verbFor } from './data/catalog.js'
 import { accounts } from './firebase/auth.js'
@@ -13,18 +13,19 @@ import { active, fast, icons, pickSlot } from './systems/food.js'
 import { buy, changePassword, deletePlayer, eat, ensureAdmin, grant, login, register, resetPassword, soloDay, soloReward, wear } from './systems/players.js'
 import { clockIn } from './systems/presence.js'
 import { saveScore } from './systems/scoring.js'
+import { runSolo, savedSolo } from './systems/solo-match.js'
 import * as memory from './solo/memory.js'
 import * as toss from './solo/toss.js'
 import { $, $$, clock, seconds, shuffled } from './utils/ui.js'
 import { isMuted, setMuted, sound, unlockSound } from './utils/sound.js'
-import { cabinets, deskFor, floorNames, landing, spawn } from './world/maps.js'
+import { deskFor, floorNames, gameFloor, landing, spawn } from './world/maps.js'
 
 const IDLE_MS = 120_000
 const solos = { toss: { title: 'Paper Toss', ...toss }, memory: { title: 'Memory Files', ...memory } }
 const app = $('#app')
 app.innerHTML = `<div id="world"></div><div class="shell"><header class="topbar"><button class="brand" data-go="main">OFFICE<span>CHAOS</span></button>
     <div class="chips-bar" hidden><span id="place"></span><span id="clock"></span><span id="cash"></span></div>
-    <nav aria-label="Main menu" hidden><button data-go="people">Coworkers</button><button data-go="wardrobe">Wardrobe</button><button data-go="chat">Chat</button><button data-go="board">Leaderboard</button><button data-go="settings">Settings</button><button data-go="admin" hidden>Admin</button></nav></header>
+    <nav aria-label="Main menu" hidden><button data-go="chat" title="Chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H10l-6 5z"/></svg><span>Chat</span></button><button data-go="people" title="Coworkers"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M16 4.5a4 4 0 0 1 0 7M18 14.5c3 .8 4 3 4 6.5"/></svg><span>Coworkers</span></button><button data-go="settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22M5 5l2.5 2.5M16.5 16.5 19 19M19 5l-2.5 2.5M7.5 16.5 5 19"/></svg><span>Settings</span></button><button data-go="admin" title="Admin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></svg><span>Admin</span></button></nav></header>
   <main id="screen" tabindex="-1"></main><button id="closer" data-action="close" aria-label="Close">✕</button></div>
   <button id="prompt" data-action="use" hidden></button><p id="connection" role="status"></p>
   <div id="pad" aria-hidden="true"><button data-dir="3">▲</button><button data-dir="1">◀</button><button data-dir="2">▶</button><button data-dir="0">▼</button></div><button id="use" data-action="use" aria-hidden="true">A</button>
@@ -35,7 +36,7 @@ const invite = (new URL(location.href).searchParams.get('room') || '').toUpperCa
 let waitingRoom = roomCodePattern.test(invite) ? invite : ''
 let page = 'loading', authMode = 'login', connected = false, offset = 0, busy = false
 let user, uid, admin = false, players = {}, world = {}, wallet = null, stats = null, config = null, wallets = null, loaded = new Set(), stops = []
-let session, view, entering = false, soloGame, spot, lastInput = Date.now(), slot = 'shirt', shop = 'cafe', daily = true
+let session, view, entering = false, soloGame, playing, spot, lastInput = Date.now(), slot = 'shirt', shop = 'cafe', daily = true
 let room, code, match, matchId, mounted, rendered, finalizing = false, retryAt = 0, claiming = false, seenPresence
 let recentResult, liveMatch, savedResult, recording = false, pendingScore, scoreRetry = 0
 let picked, armed, armTimer, query = '', lastHours
@@ -47,7 +48,7 @@ const cash = () => admin ? Infinity : balance(wallet, stats?.[uid])
 const inside = () => Object.fromEntries(Object.entries(world).filter(([id, record]) => present(record, players[id], now(), config)))
 let onlineMs = 0, lastPlayTick = 0, currentStatus = 0 // Online or gaming time counted toward the next hourly reward, and your status from chrome().
 let fridge // Today's free snacks: { day, items: { fr1: true, ... } }, shared by everyone
-const overlays = ['people', 'wardrobe', 'board', 'settings', 'admin', 'help', 'lift', 'exit', 'cafe', 'chat', 'solo', 'room']
+const overlays = ['people', 'wardrobe', 'board', 'settings', 'admin', 'help', 'lift', 'exit', 'cafe', 'chat', 'play', 'solo', 'room']
 
 function notice(text, kind = '') {
   const element = document.createElement('p')
@@ -72,7 +73,7 @@ function chrome() {
   const office = Boolean(session), panel = office && overlays.includes(page)
   document.body.classList.toggle('office', office)
   document.body.classList.toggle('panel-open', panel)
-  $('#closer').hidden = !panel || page === 'room' || page === 'exit'
+  $('#closer').hidden = !panel || page === 'room' || page === 'exit' || Boolean(soloGame?.match)
   $('.topbar nav').hidden = !me()
   $('.chips-bar').hidden = !me()
   $('[data-go="admin"]').hidden = !admin
@@ -113,6 +114,7 @@ function render() {
     if (entering) $('[data-action="enter"]', screen).disabled = true
   } else if (page === 'office') { if (rendered !== page) markup('', page) }
   else if (page === 'lift') { if (rendered !== page) markup(liftScreen(view.me.floor), page) }
+  else if (page === 'play') { if (rendered !== page) markup(playScreen(playing, savedSolo(uid, playing)), page) }
   else if (page === 'exit') { if (rendered !== page) markup(exitScreen(), page) }
   else if (page === 'help') { if (rendered !== page) markup(helpScreen(today, deskFor(me().desk)), page) }
   else if (page === 'settings') { const token = `settings:${wallet?.mustChange}`; if (rendered !== token) markup(settingsScreen(isMuted(), wallet?.mustChange), token) }
@@ -146,7 +148,7 @@ function renderRoom() {
   const current = room?.state
   if (!current?.loaded || !current.members[uid]) { if (rendered !== 'connecting') markup('<section class="panel narrow"><h1>Taking a seat…</h1><button class="button quiet" data-action="leave">Leave Table</button></section>', 'connecting'); return }
   if (!current.active) {
-    const token = `lobby:${current.host}`, floor = floorNames[Object.values(cabinets).findIndex(list => list.some(({ id }) => id === current.game))]
+    const token = `lobby:${current.host}`, floor = floorNames[gameFloor(current.game)]
     const html = lobby(current, uid, players, floor)
     if (rendered !== token) return markup(html, token)
     const template = document.createElement('template')
@@ -168,7 +170,7 @@ function renderRoom() {
   }
   const token = `playing:${matchId}`
   if (rendered === token) return
-  markup(`<section class="match-head"><div><p class="eyebrow">${games[data.game.type].title.toUpperCase()}</p><div class="match-clock" data-match-clock role="status"></div></div><button class="button quiet" data-action="leave">Leave Table</button></section><section class="panel game-stage"><div data-gamebody></div></section>`, token)
+  markup(matchStage(games[data.game.type].title, 'leave', 'Leave Table'), token)
   const body = $('[data-gamebody]')
   if (data.game.roster[uid]) mounted = games[data.game.type].mount(body, { game: data.game, uid, send: match.send, move: match.move, report, chime: () => sound('join') })
   else { body.innerHTML = '<h2>Match In Progress</h2><p>You can join the next one from the table.</p>'; mounted = undefined }
@@ -189,6 +191,10 @@ function pushPeople() {
   view.fast(fast(me(), time))
 }
 
+// Screen edges covered by the bar and, on phones, the pad. The camera keeps the map clear of them.
+const touch = matchMedia('(hover:none) and (pointer:coarse),(max-width:650px)')
+const insets = () => ({ top: $('.topbar').offsetHeight, bottom: touch.matches ? 184 : 60 })
+touch.addEventListener('change', () => view?.fit())
 async function enter() {
   if (session || entering) return
   if (!connected) throw new Error('No connection. Try again in a moment.')
@@ -196,7 +202,7 @@ async function enter() {
   render()
   try {
     const { createWorld } = await import('./world/world.js')
-    view ??= createWorld($('#world'), { onStep: (position, urgent) => session?.step(position, urgent), onSpot: showPrompt, onTrigger: trigger, onInteract: interact })
+    view ??= createWorld($('#world'), { onStep: (position, urgent) => session?.step(position, urgent), onSpot: showPrompt, onTrigger: trigger, onInteract: interact, insets })
     const record = world[uid], previous = present(record, me(), now(), config) ? record : null
     const start = previous ? { floor: previous.floor, x: previous.x, y: previous.y, dir: previous.dir } : { ...spawn, x: spawn.x + Math.floor(Math.random() * 2), y: spawn.y - Math.floor(Math.random() * 5) }
     lastInput = Date.now()
@@ -280,18 +286,45 @@ function interact(target) {
   sound()
   if (target.type === 'shop') { slot = 'shirt'; return show('wardrobe') }
   if (target.type === 'cafe' || target.type === 'machine') { shop = target.machine || 'cafe'; if (shop === 'fridge') stockFridge(); return show('cafe') }
-  if (['lift', 'help'].includes(target.type)) return show(target.type)
+  if (['lift', 'help', 'board'].includes(target.type)) return show(target.type)
   if (target.type !== 'game') return
   if (solos[target.game]) return playSolo(target.game)
-  sit(() => sitAtCabinet(target.game, uid, me(), now())).catch(report)
+  if (games[target.game].solo) { playing = target.game; return show('play') }
+  sitDown(target.game).catch(report)
+}
+const sitDown = game => sit(() => sitAtCabinet(game, uid, me(), now()))
+async function earn(points) {
+  try { return points && connected ? await soloReward(uid, points, wallet, admin, now()) : 0 } catch (error) { report(error); return 0 }
+}
+// A match against CPU players on this device. Turn-based games are saved, so you can leave and come back.
+function playMatch(type, cpus, saved) {
+  show('solo')
+  markup(matchStage(games[type].title, 'close', saved || games[type].turns ? 'Save And Leave' : 'Leave Game'), 'solo')
+  const timer = $('[data-match-clock]', screen)
+  const mine = soloGame = { match: true, again: () => playMatch(type, cpus), stop() {} }
+  mine.stop = runSolo($('[data-gamebody]', screen), {
+    type, uid, name: me().name, cpus, saved, report, chime: () => sound('join'),
+    onFrame({ game, now }) {
+      const label = games[type].turns ? 'Solo' : now < game.starts ? `Starting in ${seconds(game.starts - now)}…` : clock(game.ends - now)
+      if (timer.textContent !== label) timer.textContent = label
+    },
+    async done(result) {
+      const gain = await earn(result.pay)
+      if (soloGame !== mine) return
+      mine.match = false
+      markup(soloMatchResult(result, gain, uid, result.chips), 'solo')
+      if (result.pay >= 18) { confetti(); sound('win') }
+      chrome(); screen.focus()
+    },
+  })
+  chrome()
 }
 function playSolo(id) {
   show('solo')
   const { title, mount } = solos[id]
   markup('<section class="panel narrow solo"></section>', 'solo')
-  soloGame = { id, stop: mount($('.solo', screen), async score => {
-    let gain = 0
-    try { gain = await soloReward(uid, score, wallet, admin, now()) } catch (error) { report(error) }
+  soloGame = { again: () => playSolo(id), stop: mount($('.solo', screen), async score => {
+    const gain = await earn(score)
     if (page === 'solo') { markup(soloResult(title, score, gain, admin), 'solo'); if (gain) sound('win') }
   }) }
 }
@@ -460,7 +493,11 @@ const actions = {
   buy: async id => { await buy(uid, id, wallet, admin); await wear(uid, { ...defaultLook, ...me().look, [allItems[id].slot]: id }); sound('win') },
   wear: async id => { await wear(uid, { ...defaultLook, ...me().look, [allItems[id].slot]: id }) },
   board: value => { daily = value === 'daily'; render() },
-  again: () => playSolo(soloGame.id),
+  again: () => soloGame.again(),
+  'solo-match': value => playMatch(playing, Number(value)),
+  'solo-resume': () => { const saved = savedSolo(uid, playing); return playMatch(playing, saved.game.count - 1, saved) },
+  table: () => sitDown(playing),
+  'solo-instead': async () => { playing = room.state.game; show('play'); await closeRoom() },
   logout: async () => { const leaving = session; session = undefined; await closeRoom(); await leaving?.leave().catch(() => {}); await accounts.signOut() },
   leave: async () => { show('office'); await closeRoom() },
   copy: async () => { const url = new URL(location.href); url.searchParams.set('room', code); try { await navigator.clipboard.writeText(url.href); notice('Invite link copied.') } catch { notice(url.href) } },
@@ -491,7 +528,7 @@ const actions = {
     notice(`${player.name} was deleted.`); render()
   },
 }
-const needsConnection = new Set(['ready', 'start', 'dismiss', 'eat', 'buy', 'wear', 'reset', 'delete', 'send-home', 'clear-chat'])
+const needsConnection = new Set(['table', 'ready', 'start', 'dismiss', 'eat', 'buy', 'wear', 'reset', 'delete', 'send-home', 'clear-chat'])
 app.addEventListener('click', async event => {
   const button = event.target.closest('button')
   if (!button || button.dataset.dir) return
@@ -538,12 +575,28 @@ app.addEventListener('submit', async event => {
 })
 addEventListener('keydown', event => { if (event.key === 'Escape' && session && overlays.includes(page) && page !== 'room') actions.close() })
 for (const type of ['keydown', 'pointerdown']) addEventListener(type, () => { lastInput = Date.now(); if (session) chrome() }, { capture: true, passive: true })
-for (const button of $$('#pad button')) {
-  const press = on => event => { event.preventDefault(); if (on) button.setPointerCapture(event.pointerId); view?.press(Number(button.dataset.dir), on) }
-  button.addEventListener('pointerdown', press(true))
-  for (const type of ['pointerup', 'pointercancel']) button.addEventListener(type, press(false))
-  button.addEventListener('contextmenu', event => event.preventDefault())
+const pad = $('#pad')
+let held
+function steer(dir) {
+  if (dir === held) return
+  if (held !== undefined) view?.press(held, false)
+  held = dir
+  if (held !== undefined) view?.press(held, true)
+  for (const button of $$('button', pad)) button.classList.toggle('held', Number(button.dataset.dir) === held)
 }
+function aim(event) {
+  const box = pad.getBoundingClientRect(), x = event.clientX - box.left - box.width / 2, y = event.clientY - box.top - box.height / 2
+  if (Math.hypot(x, y) > 14) steer(Math.abs(x) > Math.abs(y) ? (x < 0 ? 1 : 2) : (y < 0 ? 3 : 0))
+}
+pad.addEventListener('pointerdown', event => { event.preventDefault(); pad.setPointerCapture(event.pointerId); aim(event) })
+pad.addEventListener('pointermove', event => { if (pad.hasPointerCapture(event.pointerId)) aim(event) })
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(type, () => steer())
+// Holding a finger down must not select text or open the copy menu. Text fields and chat messages still allow it.
+pad.addEventListener('touchstart', event => event.preventDefault(), { passive: false })
+for (const type of ['contextmenu', 'selectstart']) document.addEventListener(type, event => {
+  const target = event.target.nodeType === 1 ? event.target : event.target.parentElement
+  if (document.body.classList.contains('office') && !target?.closest('input, textarea, .chat-log')) event.preventDefault()
+})
 
 render(); chrome()
 watch('.info/serverTimeOffset', value => { offset = value || 0 }, report)

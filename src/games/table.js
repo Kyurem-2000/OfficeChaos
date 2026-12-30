@@ -48,7 +48,8 @@ export function replay(engine, game, moves) {
         if (counts) missed[late]++
         engine.auto(state, late, gone, at)
       }
-    } else { engine.apply(state, id, text.split(' '), at); missed[id] = 0 }
+    } else if (text === 'auto' && game.solo) engine.auto(state, id, true, at) // Only on your own device, if a CPU player gets stuck.
+    else { engine.apply(state, id, text.split(' '), at); missed[id] = 0 }
     table.since = at
   }
   for (const slot of Object.keys(moves || {}).sort()) {
@@ -141,9 +142,10 @@ export function tableGame({ engine, view, prizes }) {
         if (drawn !== key) { const fresh = drawn?.split(':')[0] !== String(table.count); drawn = key; if (fresh && view.keep) ui = view.keep(ui, table.state, uid) || {}; draw() }
         if (table.state.over) { timer.textContent = ''; return }
         const left = table.since + table.limit() - next.now, waiting = engine.waiting(table.state)
+        if (next.live && waiting.includes(uid) !== mine) { mine = !mine; if (mine) chime() }
+        if (game.solo) return // Nobody is waiting for you, so there is no turn timer.
         timer.textContent = next.live ? `${Math.max(0, Math.ceil(left / 1000))}s` : ''
         timer.classList.toggle('low', left < 8000)
-        if (next.live && waiting.includes(uid) !== mine) { mine = !mine; if (mine) chime() }
         // Time is up: any browser at the table may say so. They take turns trying, in case one has left.
         if (next.live && left < -400 - ids.indexOf(uid) * 900 && next.now > retry) { retry = next.now + 2500; move(table.count, 'timeout').catch(() => {}) }
       }

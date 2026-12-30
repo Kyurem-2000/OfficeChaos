@@ -24,6 +24,14 @@ export function score(game, actions) {
     return points
   }, {})
 }
+export function bot({ game, actions, id, now, luck }) {
+  const turn = Math.floor((now - game.starts) / 2000), slot = `c${turn}`
+  if (actions[id]?.[slot] || luck(`rest${turn}`) < .12 || (now - game.starts) % 2000 < 300 + luck(`wait${turn}`) * 1200) return
+  const { tiles } = board(game, actions), free = [...tiles.keys()].filter(tile => !tiles[tile])
+  const near = free.filter(tile => (tile % size && tiles[tile - 1] === id) || (tile % size < size - 1 && tiles[tile + 1] === id) || tiles[tile - size] === id || tiles[tile + size] === id)
+  const list = near.length ? near : free
+  if (list.length) return { slot, tile: list[Math.floor(luck(`tile${turn}`) * list.length)] }
+}
 export function mount(root, { game, uid, send, report }) {
   const ids = Object.keys(game.roster)
   root.innerHTML = `<h2>Defend your desk space.</h2><p>Tap an unclaimed tile. One claim every 2 seconds. Coffee Break claims a free tile immediately to the right of one you own.</p>

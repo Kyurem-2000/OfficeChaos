@@ -15,7 +15,7 @@ function reachable(floor, from) {
   }
   return seen
 }
-const starts = [spawn, { x: landing.lift.x, y: landing.lift.y }, { x: landing.lift.x, y: landing.lift.y }]
+const starts = [spawn, landing.lift, landing.lift, landing.lift]
 
 test('every machine, counter, stair and exit can be walked to', () => {
   floors.forEach((map, floor) => {
@@ -27,9 +27,10 @@ test('every machine, counter, stair and exit can be walked to', () => {
     for (const { x, y, type } of map.triggers) assert.ok(seen.has(`${x},${y}`), `floor ${floor}: ${type} ${x},${y}`)
     assert.ok(seen.has(`${landing.stairs.x},${landing.stairs.y}`))
   })
-  assert.equal(floors[0].spots.filter(spot => spot.type === 'game').length, 4)
-  assert.equal(floors[1].spots.filter(spot => spot.type === 'game').length, 4)
-  assert.equal(floors[2].spots.filter(spot => spot.type === 'game').length, 3)
+  const games = floors.map(map => map.spots.filter(spot => spot.type === 'game').length)
+  assert.deepEqual(games, [0, 4, 3, 4], 'no games on the ground floor')
+  for (const type of ['board', 'shop', 'cafe']) assert.ok(floors[0].spots.some(spot => spot.type === type), type)
+  assert.ok(floors[0].spots.some(spot => spot.machine === 'mart'))
 })
 test('64 desks are unique and reachable', () => {
   const desks = Array.from({ length: 64 }, (_, i) => deskFor(i))

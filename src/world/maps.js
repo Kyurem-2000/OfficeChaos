@@ -1,8 +1,10 @@
 // The building. Pure data, so it can be tested without a browser.
-// kinds: '#' wall, floor kinds: c carpet, l lab, p pantry, m marble, r runner, s stairs, g shop
+// kinds: '#' wall, floor kinds: c carpet, l lab, p pantry, m marble, r runner, s stairs, g shop, v mini mart, k casino carpet, o lounge wood
 export const TILE = 16
 export const DIRS = [[0, 1], [-1, 0], [1, 0], [0, -1]] // down, left, right, up
 const W = 50
+const TOP = 3
+export const floorCodes = ['G', '1', '2', '3']
 const STAIRS = { up: 26, down: 27, y: 1 }
 const LIFT = { x: 22, y: 1 }
 export const landing = { stairs: { x: 26, y: 2 }, lift: { x: 22, y: 2 } }
@@ -27,16 +29,22 @@ function core(map, level) {
   map.hang('lift', LIFT.x)
   map.spots.push({ x: LIFT.x, y: LIFT.y, w: 2, h: 1, type: 'lift', prompt: 'Call The Lift', bump: true })
   map.fill(STAIRS.up, STAIRS.y, 2, 1, 's')
-  map.hang('stairs', STAIRS.up, 1, { level })
-  if (level < 2) map.triggers.push({ x: STAIRS.up, y: STAIRS.y, type: 'stairs', to: level + 1 })
+  map.hang('stairs', STAIRS.up, 1, { up: level < TOP, down: level > 0 })
+  if (level < TOP) map.triggers.push({ x: STAIRS.up, y: STAIRS.y, type: 'stairs', to: level + 1 })
   else map.solid[STAIRS.y][STAIRS.up] = true
   if (level > 0) map.triggers.push({ x: STAIRS.down, y: STAIRS.y, type: 'stairs', to: level - 1 })
   else map.solid[STAIRS.y][STAIRS.down] = true
-  map.hang('sign', 24, 1, { text: ['G', '1', '2'][level] })
+  map.hang('sign', 24, 1, { text: floorCodes[level] })
 }
 const labColors = [['#79dcff', '#f6a3e2', '#ffc36d', '#a8e06a'], ['#c4a0ff', '#ff9c8a', '#6fe0c0', '#ffe07a']]
 export const deskSeats = [[], [], []]
 
+// A place to play one game. `top` is how far its picture stands above its own tiles.
+function station(map, game, x, y) {
+  const { id, title, accent, art, w, h, top } = game
+  map.put(art, x, y, w, h, { accent, spot: { type: 'game', game: id, prompt: `Play ${title}` } })
+  map.label(title.toUpperCase(), x + w / 2, y - top / TILE - .85, accent)
+}
 function lab(map, level, index, x, y, h) {
   const accent = labColors[level - 1][index]
   map.fill(x, y, 12, h, 'l')
@@ -77,9 +85,8 @@ function office(level, games) {
   corners.forEach(([x, y], i) => {
     const game = games[i]
     if (game) {
-      map.put('rug', x - 1, y, 4, 3, { flat: true, accent: game.accent })
-      map.put('arcade', x, y, 2, 1, { accent: game.accent, icon: game.id, spot: { type: 'game', game: game.id, prompt: `Play ${game.title}` } })
-      map.label(game.title.toUpperCase(), x + 1, y - 2.35, game.accent)
+      map.put('rug', x - 1, y, 4, 4, { flat: true, accent: game.accent })
+      station(map, game, x - 1, y)
     } else map.put('pingpong', x - 1, y, 4, 2)
   })
   for (const [x, y] of [[24, 14], [24, 18], [24, 22]]) {
@@ -90,7 +97,7 @@ function office(level, games) {
   for (const x of [17, 32]) { map.put('plant', x, 19); map.put('plant', x, 27) }
   return map
 }
-function ground(games) {
+function ground() {
   const map = blank(24)
   map.fill(1, 2, 48, 21, 'm')
   map.fill(23, 2, 4, 21, 'r')
@@ -107,7 +114,7 @@ function ground(games) {
   // Cafe
   map.fill(1, 2, 14, 21, 'p')
   map.hang('menu', 3); map.hang('menu', 7); map.hang('window', 11)
-  map.put('fridge', 1, 2, 1, 1, { spot: { type: 'machine', machine: 'fridge', prompt: 'Open The Fridge' } }); map.put('counter', 2, 2, 3, 1, { v: 'coffee' }); map.spots.push({ x: 2, y: 2, w: 1, h: 1, type: 'machine', machine: 'coffee', prompt: 'Use The Coffee Machine' }, { x: 3, y: 2, w: 2, h: 1, type: 'machine', machine: 'microwave', prompt: 'Use The Microwave' }); map.put('counter', 5, 2, 3, 1, { v: 'sink' }); map.put('shelf', 9, 2, 2); map.put('cooler', 12, 2, 1, 1, { spot: { type: 'machine', machine: 'water', prompt: 'Get Water' } })
+  map.put('fridge', 1, 2, 1, 1, { spot: { type: 'machine', machine: 'fridge', prompt: 'Open The Fridge' } }); map.put('counter', 2, 2, 3, 1, { v: 'coffee' }); map.spots.push({ x: 2, y: 2, w: 1, h: 1, type: 'machine', machine: 'coffee', prompt: 'Use The Coffee Machine' }, { x: 3, y: 2, w: 2, h: 1, type: 'machine', machine: 'microwave', prompt: 'Use The Microwave' }); map.put('counter', 5, 2, 3, 1, { v: 'sink' }); map.put('shelf', 9, 2, 2); map.put('vending', 13, 2, 1, 1, { spot: { type: 'machine', machine: 'vending', prompt: 'Use The Vending Machine' } }); map.put('cooler', 12, 2, 1, 1, { spot: { type: 'machine', machine: 'water', prompt: 'Get Water' } })
   map.put('cafe', 1, 5, 11, 1, { spot: { type: 'cafe', prompt: 'Order Food' } })
   map.put('npc', 4, 4, 1, 1, { look: 'barista' }); map.put('npc', 8, 4, 1, 1, { look: 'cook' })
   map.label('CAFE', 6.5, 5.95, '#ffe07a')
@@ -116,41 +123,85 @@ function ground(games) {
     for (const [i, j] of [[-1, 0], [2, 1]]) map.put('stool', x + i, y + j, 1, 1, { flat: true })
   }
   for (const y of [8, 13, 17, 21]) map.put('planter', 15, y)
+  // Leaderboard, across from reception
+  map.put('scoreboard', 28, 12, 4, 1, { spot: { type: 'board', prompt: 'See The Leaderboard' } })
+  map.label('LEADERBOARD', 30, 9.4, '#ffe07a')
+  map.put('plant', 33, 12)
   // Uniform shop
-  map.fill(36, 2, 13, 11, 'g')
-  map.fill(35, 0, 1, 13, '#'); map.fill(35, 13, 14, 2, '#')
-  map.fill(35, 6, 1, 3, 'g')
-  map.hang('mirror', 37); map.hang('mirror', 39); map.hang('window', 45); map.hang('poster', 43, 1, { v: 3 })
-  map.put('till', 41, 5, 4, 1, { spot: { type: 'shop', prompt: 'Browse The Uniform Shop' } })
-  map.put('npc', 42, 4, 1, 1, { look: 'tailor' })
-  for (const [x, y] of [[37, 9], [41, 9], [45, 9]]) map.put('clothes', x, y, 3, 1, { v: x, spot: { type: 'shop', prompt: 'Browse The Uniform Shop' } })
-  map.put('mannequin', 47, 3); map.put('mannequin', 36, 11); map.put('plant', 48, 11)
-  map.label('UNIFORM SHOP', 43, 5.95, '#f6a3e2')
+  map.fill(40, 2, 9, 6, 'g')
+  map.fill(39, 0, 1, 8, '#')
+  map.fill(39, 5, 1, 3, 'g')
+  map.hang('mirror', 41); map.hang('poster', 43, 1, { v: 3 }); map.hang('window', 45)
+  map.put('till', 42, 4, 4, 1, { spot: { type: 'shop', prompt: 'Browse The Uniform Shop' } })
+  map.put('npc', 43, 3, 1, 1, { look: 'tailor' })
+  for (const x of [41, 45]) map.put('clothes', x, 6, 3, 1, { v: x, spot: { type: 'shop', prompt: 'Browse The Uniform Shop' } })
+  map.put('mannequin', 40, 2); map.put('mannequin', 48, 3)
+  map.label('UNIFORM SHOP', 44, 4.95, '#f6a3e2')
+  // 7E Mini Mart
+  map.fill(34, 8, 15, 2, '#'); map.fill(34, 10, 1, 13, '#')
+  map.fill(35, 10, 14, 13, 'v'); map.fill(34, 17, 1, 3, 'v')
+  const mart = prompt => ({ spot: { type: 'machine', machine: 'mart', prompt } })
+  map.hang('mart', 38, 9)
+  for (const x of [36, 39, 42]) map.put('chiller', x, 10, 3, 2, { v: x, ...mart('Grab A Cold Drink') })
+  map.put('coffeebar', 45, 10, 3, 2, mart('Get A 7E Coffee'))
+  for (const [x, y] of [[37, 14], [42, 14], [37, 17], [42, 17]]) map.put('snacks', x, y, 4, 1, { v: x + y, ...mart('Pick Some Snacks') })
+  map.put('martcounter', 41, 21, 5, 1, mart('Shop At 7E Mini Mart'))
+  map.put('npc', 43, 20, 1, 1, { look: 'cashier' })
+  map.put('icebox', 36, 21, 2, 1, mart('Open The Ice Cream Box'))
+  map.label('7E MINI MART', 34.5, 14.6, '#ffb03a')
   // Lounge
-  map.hang('window', 38, 14); map.hang('window', 41, 14); map.hang('window', 44, 14)
-  map.put('rug', 28, 16, 7, 4, { flat: true, accent: '#8f7fd6' })
-  map.put('sofa', 28, 16, 3, 1); map.put('sofa', 32, 16, 3, 1); map.put('table', 30, 18, 2, 2, { v: 1 })
-  // Card and board games
-  for (const [i, [x, y]] of [[37, 17], [42, 17], [37, 20], [42, 20]].entries()) {
-    const { id, title, accent } = games[i]
-    map.put('cardtable', x, y, 3, 1, { icon: id, accent, spot: { type: 'game', game: id, prompt: `Play ${title}` } })
-    for (const side of [-1, 3]) map.put('stool', x + side, y, 1, 1, { flat: true })
-    map.label(title.toUpperCase(), x + 1.5, y - 1.35, accent)
-  }
-  map.put('plant', 47, 15); map.put('plant', 47, 21); map.put('plant', 36, 21); map.put('vending', 46, 15, 1, 1, { spot: { type: 'machine', machine: 'vending', prompt: 'Use The Vending Machine' } })
-  map.put('planter', 30, 12); map.put('planter', 31, 12); map.put('planter', 32, 12)
+  map.put('rug', 28, 16, 6, 4, { flat: true, accent: '#8f7fd6' })
+  map.put('sofa', 28, 16, 3, 1); map.put('sofa', 31, 16, 3, 1); map.put('table', 30, 18, 2, 2, { v: 1 })
+  map.put('plant', 33, 21)
   map.put('plant', 22, 21); map.put('plant', 27, 21)
-  map.hang('window', 17); map.hang('window', 31); map.hang('poster', 20, 1, { v: 0 })
+  map.hang('window', 17); map.hang('window', 31); map.hang('window', 35); map.hang('poster', 20, 1, { v: 0 })
   return map
 }
-export const cabinets = {
-  0: [{ id: 'uno', title: 'UNO', accent: '#ff83c7' }, { id: 'blackjack', title: 'Blackjack', accent: '#d7ff65' }, { id: 'monopoly', title: 'Monopoly', accent: '#ffb479' }, { id: 'deal', title: 'Monopoly Deal', accent: '#79dcff' }],
-  1: [{ id: 'keyboard', title: 'Keyboard Racing', accent: '#d7ff65' }, { id: 'trivia', title: 'Brain Battle', accent: '#ff83c7' }, { id: 'territory', title: 'Territory Wars', accent: '#ffb479' }, { id: 'toss', title: 'Paper Toss', accent: '#79dcff' }],
-  2: [{ id: 'draw', title: 'Draw & Betray', accent: '#79dcff' }, { id: 'impostor', title: 'Office Impostor', accent: '#c4a0ff' }, { id: 'memory', title: 'Memory Files', accent: '#7be0b0' }],
+// Level 3: the card and board games, each at a table of its own.
+function lounge([blackjack, monopoly, uno, deal]) {
+  const map = blank(25)
+  map.theme = 3
+  map.fill(6, 2, 38, 22, 'o')
+  map.fill(23, 2, 4, 22, 'r')
+  core(map, 3)
+  // Casino corner
+  map.fill(6, 2, 14, 10, 'k')
+  map.hang('casino', 9)
+  station(map, blackjack, 10, 6)
+  map.put('npc', 12, 5, 1, 1, { look: 'dealer' })
+  for (const x of [10, 12, 14]) map.put('stool', x, 8, 1, 1, { flat: true })
+  for (const y of [4, 8]) map.put('rope', 19, y, 1, 3)
+  map.put('chips', 7, 4, 1, 1, { v: 0 }); map.put('chips', 17, 4, 1, 1, { v: 1 }); map.put('plant', 6, 2); map.put('plant', 6, 11)
+  // Monopoly city
+  map.hang('skyline', 32)
+  map.put('rug', 32, 5, 9, 7, { flat: true, accent: monopoly.accent })
+  station(map, monopoly, 34, 6)
+  for (const [x, y] of [[33, 7], [39, 7], [33, 9], [39, 9]]) map.put('stool', x, y, 1, 1, { flat: true })
+  map.put('tower', 31, 3, 1, 1, { v: 0 }); map.put('tower', 41, 3, 1, 1, { v: 1 }); map.put('tower', 43, 6, 1, 1, { v: 2 }); map.put('plant', 43, 11)
+  // UNO corner
+  map.put('unorug', 8, 15, 10, 8, { flat: true })
+  station(map, uno, 11, 17)
+  for (const [x, y] of [[10, 18], [15, 18], [12, 20], [13, 20]]) map.put('stool', x, y, 1, 1, { flat: true })
+  map.put('plant', 6, 22); map.put('plant', 19, 22)
+  // Monopoly Deal office
+  map.put('rug', 32, 15, 9, 7, { flat: true, accent: deal.accent })
+  station(map, deal, 34, 17)
+  for (const [x, y] of [[33, 18], [39, 18], [35, 19], [37, 19]]) map.put('stool', x, y, 1, 1, { flat: true })
+  map.put('shelf', 41, 14, 2); map.put('plant', 43, 22); map.put('plant', 30, 22)
+  map.put('sofa', 20, 13, 3, 1); map.put('sofa', 27, 13, 3, 1)
+  map.hang('window', 17); map.hang('window', 28); map.hang('poster', 20, 1, { v: 2 })
+  return map
 }
-export const floors = [ground(cabinets[0]), office(1, cabinets[1]), office(2, cabinets[2])]
-export const floorNames = ['Ground Floor', 'Level 1', 'Level 2']
-export const placeNames = ['Lobby, cafe, shop and card games', 'Labs 1A–1D and pantry', 'Labs 2A–2D and pantry']
+const spotFor = (id, title, accent, art, w, h, top) => ({ id, title, accent, art, w, h, top })
+export const cabinets = {
+  1: [spotFor('keyboard', 'Keyboard Racing', '#d7ff65', 'racedesk', 4, 1, 22), spotFor('trivia', 'Brain Battle', '#ff83c7', 'quizstage', 4, 1, 28), spotFor('territory', 'Territory Wars', '#ffb479', 'warmap', 4, 2, 8), spotFor('toss', 'Paper Toss', '#79dcff', 'papertoss', 4, 1, 22)],
+  2: [spotFor('draw', 'Draw & Betray', '#79dcff', 'easel', 4, 1, 28), spotFor('impostor', 'Office Impostor', '#c4a0ff', 'crisis', 4, 2, 10), spotFor('memory', 'Memory Files', '#7be0b0', 'cabinets', 4, 1, 24)],
+  3: [spotFor('blackjack', 'Blackjack', '#d7ff65', 'casinotable', 6, 2, 30), spotFor('monopoly', 'Monopoly', '#ffb479', 'boardtable', 5, 4, 4), spotFor('uno', 'UNO', '#ff83c7', 'unotable', 4, 3, 4), spotFor('deal', 'Monopoly Deal', '#79dcff', 'dealtable', 5, 2, 10)],
+}
+export const gameFloor = id => Number(Object.keys(cabinets).find(level => cabinets[level].some(game => game.id === id)))
+export const floors = [ground(), office(1, cabinets[1]), office(2, cabinets[2]), lounge(cabinets[3])]
+export const floorNames = ['Ground Floor', 'Level 1', 'Level 2', 'Level 3']
+export const placeNames = ['Lobby, cafe, 7E Mini Mart, uniform shop and leaderboard', 'Labs 1A–1D and quick games', 'Labs 2A–2D, Draw & Betray and Office Impostor', 'Game lounge: Blackjack, UNO, Monopoly and Monopoly Deal']
 
 // Every player has their own desk: fill one seat per lab before starting on the next row.
 export function deskFor(index = 0) {
